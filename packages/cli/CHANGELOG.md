@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.64.1
+
+### Patch Changes
+
+- 65cd02a: VI-869: `OTPInput` lets a full code be corrected. Retyping the digit a box already holds moves to the next box without calling `onChange`, and clearing a box leaves the other digits where they are. While a box is empty, `onChange` still emits the digits present, joined.
+
 ## 1.64.0
 
 ### Minor Changes
