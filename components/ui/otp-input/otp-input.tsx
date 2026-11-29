@@ -8,6 +8,7 @@ export interface OTPInputProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, "onChange"> {
   length?: number
   value?: string
+  /** The digits present, joined: with an empty box in the middle, the string is shorter than `length`. */
   onChange?: (value: string) => void
   disabled?: boolean
   autoFocus?: boolean
@@ -40,10 +41,17 @@ const OTPInput = React.forwardRef<HTMLDivElement, OTPInputProps>(
     const isControlled = value !== undefined
     const currentValue = isControlled ? value : internalValue
 
-    const digits = currentValue.split("").slice(0, length)
+    // Which box each digit sits in, "" for an empty one: a digit string cannot say where a gap is.
+    // Dropped as soon as the value is no longer these digits (a reset, a new code, a rejected change).
+    const [cells, setCells] = React.useState<string[]>([])
+    const cellsMatch = cells.join("") === currentValue
+    if (!cellsMatch && cells.length > 0) setCells([])
 
-    const updateValue = (newValue: string) => {
-      const cleaned = newValue.replace(/\D/g, "").slice(0, length)
+    const digits = (cellsMatch ? cells : currentValue.split("")).slice(0, length)
+
+    const updateValue = (newCells: string[]) => {
+      const cleaned = newCells.join("").replace(/\D/g, "").slice(0, length)
+      setCells(newCells)
       if (!isControlled) {
         setInternalValue(cleaned)
       }
@@ -58,9 +66,10 @@ const OTPInput = React.forwardRef<HTMLDivElement, OTPInputProps>(
     const handleInput = (index: number, char: string) => {
       const newDigits = [...digits]
       while (newDigits.length < length) newDigits.push("")
-      newDigits[index] = char
-      const newValue = newDigits.join("")
-      updateValue(newValue)
+      if (newDigits[index] !== char) {
+        newDigits[index] = char
+        updateValue(newDigits)
+      }
       if (char && index < length - 1) {
         focusInput(index + 1)
       }
@@ -84,6 +93,9 @@ const OTPInput = React.forwardRef<HTMLDivElement, OTPInputProps>(
       } else if (e.key === "ArrowRight" && index < length - 1) {
         e.preventDefault()
         focusInput(index + 1)
+      } else if (/^(\d|Unidentified)$/.test(e.key)) {
+        // A digit always replaces the one in the box; Android keyboards send "Unidentified".
+        e.currentTarget.select()
       }
     }
 
@@ -97,13 +109,23 @@ const OTPInput = React.forwardRef<HTMLDivElement, OTPInputProps>(
       // One-time-code autofill writes the whole code into the first cell.
       const all = e.target.value.replace(/\D/g, "")
       if (index === 0 && all.length > 1 && all.length >= length) {
-        updateValue(all)
+        updateValue(all.slice(0, length).split(""))
         focusInput(Math.min(all.length, length - 1))
         return
       }
       const char = e.target.value.replace(/\D/g, "").slice(-1)
-      if (char) {
+      if (char || e.target.value === "") {
         handleInput(index, char)
+      }
+    }
+
+    // React fires no onChange when the typed digit equals the one it replaced.
+    const handleNativeInput = (
+      index: number,
+      e: React.FormEvent<HTMLInputElement>
+    ) => {
+      if (digits[index] && e.currentTarget.value === digits[index]) {
+        focusInput(index + 1)
       }
     }
 
@@ -114,7 +136,7 @@ const OTPInput = React.forwardRef<HTMLDivElement, OTPInputProps>(
         .replace(/\D/g, "")
         .slice(0, length)
       if (pastedDigits) {
-        updateValue(pastedDigits)
+        updateValue(pastedDigits.split(""))
         focusInput(Math.min(pastedDigits.length, length - 1))
       }
     }
@@ -148,6 +170,7 @@ const OTPInput = React.forwardRef<HTMLDivElement, OTPInputProps>(
             aria-describedby={hasError ? errorId : undefined}
             value={digits[i] ?? ""}
             onChange={(e) => handleChange(i, e)}
+            onInput={(e) => handleNativeInput(i, e)}
             onKeyDown={(e) => handleKeyDown(i, e)}
             onPaste={handlePaste}
             onFocus={handleFocus}

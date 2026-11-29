@@ -27,7 +27,7 @@ props:
     description: Controlled value (digits only).
   - name: onChange
     type: "(value: string) => void"
-    description: Callback when the code changes.
+    description: Callback when the code changes, with the digits present, joined. With an empty cell in the middle, the string is shorter than length.
   - name: disabled
     type: boolean
     default: "false"
