@@ -2034,7 +2034,7 @@ export const propsData: Record<string, PropDef[]> = {
       name: 'tall',
       type: 'boolean',
       default: 'false',
-      description: 'Lets the box grow with its content, for a Textarea.',
+      description: 'Lets the box grow with its content. A box holding a textarea does so without it.',
     },
     {
       name: 'children',

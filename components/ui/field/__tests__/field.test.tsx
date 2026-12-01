@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { render, screen } from "@testing-library/react"
 import { describe, it, expect } from "vitest"
 import { Field, FieldLabel, FieldControl, FieldDescription, FieldError } from "../field"
@@ -238,6 +240,39 @@ describe("FieldControl (VI-805)", () => {
     render(<FieldControl ref={ref} id="box" />)
     expect(ref.current?.id).toBe("box")
   })
+})
+
+it("a control holding a textarea is tall without being told", () => {
+  // The real stylesheet (class names are unhashed under vitest), read through the cascade.
+  const style = document.createElement("style")
+  style.textContent = readFileSync(join(process.cwd(), "components/ui/field/field.module.css"), "utf-8")
+  document.head.append(style)
+  try {
+    render(
+      <>
+        <FieldControl data-testid="untold"><Textarea aria-label="Comment" /></FieldControl>
+        <FieldControl tall data-testid="told"><Textarea aria-label="Notes" /></FieldControl>
+        <FieldControl data-testid="single"><Input aria-label="Name" /></FieldControl>
+      </>
+    )
+    const box = (id: string) => {
+      const { height, alignItems } = getComputedStyle(screen.getByTestId(id))
+      return { height, alignItems }
+    }
+    const text = (name: string) => {
+      const { minHeight, lineHeight } = getComputedStyle(screen.getByRole("textbox", { name }))
+      return { minHeight, lineHeight }
+    }
+    expect(box("untold")).toEqual({ height: "auto", alignItems: "stretch" })
+    expect(box("told")).toEqual(box("untold"))
+    expect(text("Comment").lineHeight).toBe("1.5")
+    expect(text("Comment")).toEqual(text("Notes"))
+    expect(box("single").alignItems).toBe("center")
+    expect(box("single").height).not.toBe("auto")
+    expect(text("Name").lineHeight).not.toBe("1.5")
+  } finally {
+    style.remove()
+  }
 })
 
 describe("accessibility with FieldControl (VI-805)", () => {
