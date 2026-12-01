@@ -27,7 +27,7 @@ why: >
 props:
   - name: images
     type: "LightboxImage[]"
-    description: "Array of { src, alt } objects to display"
+    description: "Array of { src, alt, downloadUrl?, caption? } objects to display. downloadUrl shows a Download Full Res link; caption shows under the photo."
   - name: initialIndex
     type: number
     default: "0"

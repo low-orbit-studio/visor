@@ -2,13 +2,17 @@
 
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import { CaretLeft, CaretRight, X } from "@phosphor-icons/react"
+import { CaretLeft, CaretRight, DownloadSimple, X } from "@phosphor-icons/react"
 import { cn } from "../../../lib/utils"
 import styles from "./lightbox.module.css"
 
 export interface LightboxImage {
   src: string
   alt: string
+  /** Full-resolution file. Shows a "Download Full Res" link beside Close. */
+  downloadUrl?: string
+  /** Shown under the photo, such as a credit. */
+  caption?: React.ReactNode
 }
 
 export interface LightboxProps {
@@ -220,6 +224,19 @@ const LightboxContent = React.forwardRef<
           </span>
         )}
 
+        {/* Full-resolution download */}
+        {currentImage?.downloadUrl && (
+          <a
+            data-slot="lightbox-download"
+            className={styles.download}
+            href={currentImage.downloadUrl}
+            download
+          >
+            <DownloadSimple weight="bold" aria-hidden="true" />
+            <span className={styles.downloadLabel}>Download Full Res</span>
+          </a>
+        )}
+
         {/* Close button */}
         <DialogPrimitive.Close
           data-slot="lightbox-close"
@@ -251,6 +268,13 @@ const LightboxContent = React.forwardRef<
               <span className={styles.srOnly}>Next image</span>
             </button>
           </>
+        )}
+
+        {/* Caption */}
+        {currentImage?.caption && (
+          <div data-slot="lightbox-caption" className={styles.caption}>
+            {currentImage.caption}
+          </div>
         )}
 
         {/* Main image */}

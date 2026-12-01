@@ -3,6 +3,9 @@ declare const styles: {
   readonly content: string
   readonly counter: string
   readonly close: string
+  readonly download: string
+  readonly downloadLabel: string
+  readonly caption: string
   readonly navButton: string
   readonly navPrevious: string
   readonly navNext: string

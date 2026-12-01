@@ -68,6 +68,64 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
+/* Full-resolution download: a pill left of Close */
+.download {
+  position: absolute;
+  top: var(--spacing-4, 1rem);
+  right: calc(var(--spacing-4, 1rem) + 2.5rem + var(--spacing-2, 0.5rem));
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2, 0.5rem);
+  height: 2.5rem;
+  padding-inline: var(--spacing-4, 1rem);
+  border-radius: var(--radius-full, 9999px);
+  background-color: var(--surface-interactive-default, rgba(255, 255, 255, 0.1));
+  color: var(--text-inverse-secondary, rgba(255, 255, 255, 0.7));
+  font-size: var(--font-size-sm, 0.875rem);
+  text-decoration: none;
+  transition: background-color var(--motion-duration-fast, 150ms) var(--motion-easing-default, ease),
+              color var(--motion-duration-fast, 150ms) var(--motion-easing-default, ease);
+}
+
+@media (hover: hover) {
+  .download:hover {
+    background-color: var(--surface-interactive-hover, rgba(255, 255, 255, 0.2));
+    color: var(--text-inverse, #ffffff);
+  }
+}
+
+.download:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--border-focus, #3b82f6);
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* Phones: the label is for screen readers; the icon is the button. */
+@media (max-width: 639px) {
+  .download {
+    width: 2.5rem;
+    padding: 0;
+    justify-content: center;
+  }
+  .downloadLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+
+/* Caption */
+.caption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--spacing-4, 1rem);
+  text-align: center;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--text-inverse-secondary, rgba(255, 255, 255, 0.7));
+}
+
 /* Navigation buttons */
 .navButton {
   position: absolute;
@@ -153,6 +211,7 @@
 
 /* Controls ease in just after the photo: counter and close drop down, arrows come in from their sides. */
 .counter,
+.download,
 .close {
   animation: lightboxControlDown var(--lightbox-controls-duration, 400ms) var(--motion-easing-ease-in-out, cubic-bezier(0.4, 0, 0.2, 1)) var(--motion-duration-100, 100ms) backwards;
 }
@@ -170,6 +229,7 @@
   .image[data-loaded],
   .image[data-loaded][data-direction],
   .counter,
+  .download,
   .close,
   .navPrevious,
   .navNext {
