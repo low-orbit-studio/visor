@@ -2,7 +2,7 @@ import * as fs from "node:fs"
 import * as path from "node:path"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, it, expect } from "vitest"
-import { Lightbox, LightboxTrigger, LightboxContent } from "../lightbox"
+import { Lightbox, LightboxTrigger, LightboxContent, type LightboxImage } from "../lightbox"
 import { checkA11y } from "../../../../test-utils/a11y"
 
 const testImages = [
@@ -11,7 +11,7 @@ const testImages = [
   { src: "/img3.jpg", alt: "Image 3" },
 ]
 
-function renderLightbox(images = testImages, open = true) {
+function renderLightbox(images: LightboxImage[] = testImages, open = true) {
   return render(
     <Lightbox images={images} open={open}>
       <LightboxTrigger>Open</LightboxTrigger>
@@ -21,6 +21,23 @@ function renderLightbox(images = testImages, open = true) {
 }
 
 describe("Lightbox", () => {
+  it("links the full-resolution file only for an image that has one", () => {
+    renderLightbox([
+      { src: "/a.jpg", alt: "A", downloadUrl: "/full/a.jpg" },
+      { src: "/b.jpg", alt: "B" },
+    ])
+    const link = screen.getByRole("link", { name: "Download Full Res" })
+    expect(link).toHaveAttribute("href", "/full/a.jpg")
+    expect(link).toHaveAttribute("download")
+    fireEvent.click(screen.getByText("Next image"))
+    expect(screen.queryByRole("link", { name: "Download Full Res" })).toBeNull()
+  })
+
+  it("shows an image's caption", () => {
+    renderLightbox([{ src: "/a.jpg", alt: "A", caption: "Photo Credit: Ana" }])
+    expect(screen.getByText("Photo Credit: Ana")).toBeInTheDocument()
+  })
+
   it("renders trigger with data-slot", () => {
     renderLightbox(testImages, false)
     const trigger = screen.getByText("Open")
