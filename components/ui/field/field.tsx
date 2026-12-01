@@ -77,7 +77,7 @@ FieldLabel.displayName = "FieldLabel"
 /* ─── FieldControl ──────────────────────────────────────────────────── */
 
 export interface FieldControlProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Let the box grow with its content, for a Textarea. */
+  /** Let the box grow with its content. A box holding a textarea does so without it. */
   tall?: boolean
 }
 

@@ -39,8 +39,8 @@ sub_components:
       The box a control sits in (VI-805). Put one Input, Textarea or Select
       inside: the control fills the box and goes bare, and the box draws the
       fill, edge, focus ring (2px on keyboard focus) and invalid look, read from
-      the control's aria-invalid. `tall` lets the box grow with a Textarea's
-      text. Solid by default; inside data-glass="on" it reads the glass layer's
+      the control's aria-invalid. The box grows with a Textarea's text on
+      its own; `tall` forces that for other content. Solid by default; inside data-glass="on" it reads the glass layer's
       control fill, hover fill, ring, ink and blur.
   - name: FieldDescription
     description: Helper text below the label providing additional guidance.

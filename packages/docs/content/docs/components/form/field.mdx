@@ -116,8 +116,8 @@ Input and Textarea accept a `size` prop (`sm`, `md`, `lg`) that controls height,
 `FieldControl` is the box a control sits in. Put one Input, Textarea or Select
 inside: the control fills the box and goes bare, and the box draws the fill, the
 edge, the focus ring (2px on keyboard focus) and the invalid look, read from the
-control's `aria-invalid`. Pass `tall` for a Textarea, so the box grows with its
-text. `FieldLabel optional` adds the "optional" mark. Without `FieldControl`,
+control's `aria-invalid`. The box grows with a Textarea's text on its own; pass
+`tall` to let it grow with other content. `FieldLabel optional` adds the "optional" mark. Without `FieldControl`,
 Field renders exactly as above.
 
 <ComponentPreview
