@@ -398,7 +398,7 @@ describe("PhoneInput country button name", () => {
 
 // Outside the describe: VI-872's check names this test by its bare name.
 it("the country button's name holds its dial code outside parentheses", async () => {
-  const { container } = await setup({ name: "phone", defaultCountry: "gb" } as PhoneInputProps)
+  const { container } = await setup({ name: "phone", value: "+442079460958" })
   const name = container.querySelector(".iti__selected-country")?.getAttribute("aria-label") ?? ""
   expect(name.replace(/\([^)]*\)/g, "")).toContain("+44")
 })
