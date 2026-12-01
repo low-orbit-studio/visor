@@ -385,3 +385,13 @@ describe("PhoneInput accessibility", () => {
     await checkA11y(container)
   })
 })
+
+describe("PhoneInput country button name", () => {
+  it("the country button's name holds its dial code outside parentheses", async () => {
+    const { container } = await setup({ name: "phone", defaultCountry: "us" } as PhoneInputProps)
+    const button = container.querySelector(".iti__selected-country") as HTMLElement
+    const name = button.getAttribute("aria-label") ?? ""
+    expect(name).toMatch(/currently selected .+ \+\d+$/)
+    expect(name.replace(/\([^)]*\)/g, "")).toContain("+")
+  })
+})

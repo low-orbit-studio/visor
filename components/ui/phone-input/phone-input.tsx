@@ -16,6 +16,11 @@ const PASSWORD_MANAGER_OPT_OUT = {
   "data-form-type": "other",
 } as React.ComponentPropsWithoutRef<"input">
 
+// The button shows only "+1", and axe ignores words in parentheses, where the library's own name puts the dial code.
+const TRANSLATIONS = {
+  selectedCountryAriaLabel: "Change country for phone number, currently selected ${countryName} ${dialCode}",
+}
+
 export interface PhoneInputPortal {
   /** Element the country selector is portaled into. */
   container: HTMLElement
@@ -166,6 +171,7 @@ const PhoneInput = React.forwardRef<IntlTelInputRef, PhoneInputProps>(
           formatAsYouType
           strictMode
           countrySearch
+          uiTranslations={TRANSLATIONS}
           loadUtils={() => import("intl-tel-input/utils")}
           dropdownParent={portal?.container ?? null}
           inputProps={{
