@@ -6,6 +6,7 @@ import type { IntlTelInputRef } from "@intl-tel-input/react"
 import type { CountrySelectorMode, Iso2, ValidationError } from "intl-tel-input"
 import "intl-tel-input/styles"
 import { cn } from "../../../lib/utils"
+import styles from "./phone-input.module.css"
 
 // Password managers mangle tel fields. Typed through `input` props because the
 // library's `inputProps` surface does not model arbitrary data attributes.
@@ -155,7 +156,7 @@ const PhoneInput = React.forwardRef<IntlTelInputRef, PhoneInputProps>(
     }
 
     return (
-      <div data-slot="phone-input" data-size={size} className={cn(className)}>
+      <div data-slot="phone-input" data-size={size} className={cn(styles.wrapper, className)}>
         <IntlTelInput
           ref={itiRef}
           {...optional}

@@ -39,6 +39,13 @@ afterEach(() => {
 })
 
 describe("PhoneInput rendering", () => {
+  it("wrapper fills its parent", async () => {
+    const { container } = await setup({ className: "extra" })
+    const wrapper = container.querySelector('[data-slot="phone-input"]')
+    // The module's `.wrapper` carries `width: 100%`; class names are non-scoped in tests.
+    expect(wrapper).toHaveClass("wrapper", "extra")
+  })
+
   it("renders an input with type tel and autocomplete tel", async () => {
     const { input } = await setup({ name: "phone" })
     expect(input).toHaveAttribute("type", "tel")
