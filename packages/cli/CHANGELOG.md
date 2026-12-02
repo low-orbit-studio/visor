@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.65.0
+
+### Minor Changes
+
+- fedea36: VI-876: Lightbox images take an optional `downloadUrl` (a "Download Full Res" link beside Close) and `caption` (shown under the photo).
+
+### Patch Changes
+
+- 6787a15: VI-872: `PhoneInput`'s country button is named with its dial code in plain words ("... currently selected United States +1"), not only in parentheses, so axe's label-in-name check passes. Nothing on screen changes.
+- f268abf: VI-875: `FieldControl` grows for a textarea on its own, without `tall`. Single-line fields and an explicit `tall` look the same as before.
+- a8f0e4d: VI-877: `PhoneInput` now applies its module's `width: 100%` wrapper class, so the input and its country list fill the field instead of shrinking in a flex parent.
+
 ## 1.64.1
 
 ### Patch Changes
