@@ -50,21 +50,21 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--progress-ring-label-gap, 18px);
+  gap: var(--progress-ring-label-gap, var(--spacing-4, 1rem));
   transition:
-    --_progress-ring-fade var(--progress-ring-handoff-duration, 250ms) var(--motion-easing-out, ease-out),
-    --_progress-ring-grow var(--progress-ring-handoff-duration, 250ms) var(--motion-easing-out, ease-out);
+    --_progress-ring-fade var(--progress-ring-handoff-duration, var(--motion-duration-200, 200ms)) var(--motion-easing-ease-out, ease-out),
+    --_progress-ring-grow var(--progress-ring-handoff-duration, var(--motion-duration-200, 200ms)) var(--motion-easing-ease-out, ease-out);
 }
 
 .root[data-delay] {
-  animation: progress-ring-in var(--motion-duration-300, 300ms) var(--motion-easing-out, ease-out) var(--progress-ring-delay, 600ms) both;
+  animation: progress-ring-in var(--motion-duration-300, 300ms) var(--motion-easing-ease-out, ease-out) var(--progress-ring-delay, 600ms) both;
 }
 
 /* Done: the arc is full; the ring then hands off, growing a touch as it fades, while the screen draws under it. */
 .root[data-state="done"] {
   --_progress-ring-fade: 0;
   --_progress-ring-grow: var(--progress-ring-handoff-scale, 1.04);
-  transition-delay: var(--progress-ring-jump-duration, 300ms);
+  transition-delay: var(--progress-ring-jump-duration, var(--motion-duration-300, 300ms));
 }
 
 
@@ -149,7 +149,7 @@
   --_trc: calc(var(--_rc) * var(--_progress-ring-grow));
   --_ttw: calc(var(--_tw) * var(--_progress-ring-grow));
   inset: calc(var(--_tf) * -1 - var(--_s) * (var(--_progress-ring-grow) - 1) / 2);
-  background: var(--progress-ring-track, color-mix(in srgb, currentColor 12%, transparent));
+  background: var(--progress-ring-track, color-mix(in srgb, var(--text-primary, #111827) 12%, transparent));
   -webkit-backdrop-filter: blur(var(--progress-ring-track-blur, 0px)) saturate(var(--progress-ring-track-saturate, 1));
   backdrop-filter: blur(var(--progress-ring-track-blur, 0px)) saturate(var(--progress-ring-track-saturate, 1));
   mask-image:
@@ -279,7 +279,7 @@
   background: var(--_to);
   /* Shrunk by its spread so it falls only forward: behind the cap it would draw a line across the tail. */
   box-shadow: calc(cos(var(--_p) * 1turn) * var(--_w) * 0.22) calc(sin(var(--_p) * 1turn) * var(--_w) * 0.22) calc(var(--_w) * 0.4)
-    calc(var(--_w) * -0.18) var(--progress-ring-cap-shadow, rgb(0 0 0 / 0.5));
+    calc(var(--_w) * -0.18) var(--progress-ring-cap-shadow, color-mix(in srgb, var(--color-black, #000000) 50%, transparent));
 }
 
 /* The lustre: the stroke shaded like a tube (dark at its edges, a light line along it) and lit from the top left.
@@ -307,7 +307,7 @@
 /* Failed: the arc drains to the track's ink and holds where it stopped. */
 .root[data-state="failed"] .arc:not(.sheen),
 .root[data-state="failed"] .head {
-  background: var(--progress-ring-failed, color-mix(in srgb, currentColor 40%, transparent));
+  background: var(--progress-ring-failed, color-mix(in srgb, var(--text-primary, #111827) 40%, var(--surface-page, #ffffff)));
 }
 
 .center {
@@ -319,14 +319,14 @@
 
 .value {
   font-size: calc(var(--_s) * var(--progress-ring-value-scale, 0.25));
-  font-weight: var(--progress-ring-value-weight, 500);
+  font-weight: var(--progress-ring-value-weight, var(--font-weight-medium, 500));
   letter-spacing: -0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   /* The figures sit optically centred: the % is small and raised, so it takes no width from them. */
   --_offset: 0.32em;
   padding-left: var(--_offset);
-  color: var(--progress-ring-value-color, currentColor);
+  color: var(--progress-ring-value-color, var(--text-primary, #111827));
 }
 
 .unit {
@@ -336,14 +336,14 @@
   vertical-align: 0.95em;
   --_nudge: 0.04em;
   margin-left: var(--_nudge);
-  font-weight: 520;
-  color: var(--progress-ring-unit-color, color-mix(in srgb, currentColor 48%, transparent));
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--progress-ring-unit-color, var(--text-tertiary, #9ca3af));
 }
 
 .icon {
   width: calc(var(--_s) * 0.2);
   height: calc(var(--_s) * 0.2);
-  color: var(--progress-ring-value-color, currentColor);
+  color: var(--progress-ring-value-color, var(--text-primary, #111827));
 }
 
 /* Positioned, so the words paint over the frost (a positioned layer paints over in-flow text). */
@@ -352,20 +352,20 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--spacing-1, 0.25rem) * 1.5);
+  gap: var(--spacing-2, 0.5rem);
   text-align: center;
   max-width: 30ch;
 }
 
 .label {
-  font-size: var(--progress-ring-label-font-size, 15px);
-  font-weight: var(--progress-ring-label-font-weight, 520);
-  color: var(--progress-ring-label-color, color-mix(in srgb, currentColor 80%, transparent));
+  font-size: var(--progress-ring-label-font-size, var(--font-size-sm, 0.875rem));
+  font-weight: var(--progress-ring-label-font-weight, var(--font-weight-medium, 500));
+  color: var(--progress-ring-label-color, var(--text-secondary, #4b5563));
 }
 
 .note {
-  font-size: var(--progress-ring-note-font-size, 14px);
-  color: var(--progress-ring-note-color, color-mix(in srgb, currentColor 56%, transparent));
+  font-size: var(--progress-ring-note-font-size, var(--font-size-xs, 0.75rem));
+  color: var(--progress-ring-note-color, var(--text-tertiary, #9ca3af));
 }
 
 .srOnly {

@@ -1299,7 +1299,7 @@ export const propsData: Record<string, PropDef[]> = {
     { name: 'state', type: "'loading' | 'done' | 'failed'", default: "'loading'", description: 'done closes the arc, then grows a touch and fades. failed drains the arc, holds it where it stopped and shows a warning mark.' },
     { name: 'ticks', type: 'number[]', description: 'Where each step ends, 0 to 1: a notch cut through the track at each.' },
     { name: 'delay', type: 'number', description: 'Fade in only after this many ms, so a quick load never flashes the ring.' },
-    { name: 'jumpDuration', type: 'number', description: 'A jump\'s ease, in ms. Overrides --progress-ring-jump-duration (300ms).' },
+    { name: 'jumpDuration', type: 'number', description: 'A jump\'s ease, in ms. Overrides --progress-ring-jump-duration (--motion-duration-300).' },
     { name: 'easing', type: '(k: number) => number', default: 'inOutQuad', description: 'The jump\'s easing, 0 to 1 in and out.' },
     { name: 'size', type: 'number', description: 'Diameter in px. Overrides --progress-ring-size (160px).' },
     { name: 'stroke', type: 'number', description: 'Arc stroke in px. Overrides --progress-ring-stroke (8px).' },

@@ -61,7 +61,8 @@ export const notches = (ticks: number[]) => {
 }
 
 const readMs = (el: Element | null) => {
-  const raw = el ? getComputedStyle(el).getPropertyValue("--progress-ring-jump-duration").trim() : ""
+  const style = el ? getComputedStyle(el) : null
+  const raw = (style?.getPropertyValue("--progress-ring-jump-duration").trim() || style?.getPropertyValue("--motion-duration-300").trim()) ?? ""
   const n = parseFloat(raw)
   return Number.isFinite(n) ? (raw.endsWith("ms") || !raw.endsWith("s") ? n : n * 1000) : 300
 }
@@ -79,13 +80,22 @@ function useDrawn(target: number, root: React.RefObject<HTMLDivElement | null>, 
   React.useEffect(() => {
     opts.current = { jumpDuration, easing }
   })
-  React.useEffect(() => () => cancelAnimationFrame(raf.current), [])
+  React.useEffect(
+    () => () => {
+      cancelAnimationFrame(raf.current)
+      raf.current = 0
+      s.current.jump = null
+    },
+    [],
+  )
   React.useEffect(() => {
     const cur = s.current
     if (target <= cur.latest) return
+    // Each rise is measured against the value before it, so a paced creep after a jump never restarts the ease.
+    const rise = target - cur.latest
     cur.latest = target
     const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced || target - (cur.jump ? cur.jump.to : cur.drawn) <= JUMP) {
+    if (reduced || rise <= JUMP) {
       if (!cur.jump) setDrawn((cur.drawn = target))
       return
     }
@@ -96,7 +106,8 @@ function useDrawn(target: number, root: React.RefObject<HTMLDivElement | null>, 
       if (j.start < 0) j.start = now
       const ms = opts.current.jumpDuration ?? readMs(root.current)
       const k = Math.min(1, (now - j.start) / Math.max(1, ms))
-      cur.drawn = k < 1 ? Math.max(cur.drawn, j.from + (j.to - j.from) * opts.current.easing(k)) : cur.latest
+      // Capped at the latest value, so an easing that overshoots never has to step back.
+      cur.drawn = k < 1 ? Math.min(cur.latest, Math.max(cur.drawn, j.from + (j.to - j.from) * opts.current.easing(k))) : cur.latest
       setDrawn(cur.drawn)
       if (k < 1) raf.current = requestAnimationFrame(tick)
       else {

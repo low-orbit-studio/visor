@@ -563,7 +563,7 @@ export const FIXTURES: Record<string, Record<string, Fixture>> = {
   "progress-ring": {
     default: { export: "ProgressRing", props: `{ value: 42, label: "Loading Your Projects", showLabel: true, ticks: [0.25, 0.6] }` },
     lustre: { export: "ProgressRing", props: `{ value: 88, label: "Loading Your Projects", showLabel: true, colors: ["#7c3aed", "#db2777"], stroke: 9, trackWidth: 8, style: { "--progress-ring-sheen": 0.6 } }` },
-    failed: { export: "ProgressRing", props: `{ value: 35, state: "failed", label: "Couldn't Load", showLabel: true, ticks: [0.25, 0.6] }` },
+    failed: { export: "ProgressRing", props: `{ value: 88, state: "failed", label: "Couldn't Load", showLabel: true, ticks: [0.25, 0.6] }` },
   },
   // VI-766: hours by bucket with a hatched and an alert part, money in thin with stripes, and empty.
   "proportion-bar": {

@@ -62,3 +62,16 @@ test("each notch closes with a hard stop, so the track never fades back in betwe
 test("InOutQuad", () => {
   expect([inOutQuad(0), inOutQuad(0.25), inOutQuad(0.5), inOutQuad(1)]).toEqual([0, 0.125, 0.5, 1])
 })
+
+test("a jump eases with InOutQuad, slow out of the start", () => {
+  const { container, rerender } = render(<ProgressRing value={20} label="Loading" jumpDuration={300} />)
+  rerender(<ProgressRing value={70} label="Loading" jumpDuration={300} />)
+  for (let i = 0; i < 5; i++) {
+    act(() => {
+      vi.advanceTimersByTime(16)
+    })
+  }
+  // About 70 to 80 ms into 300: InOutQuad stands at most 0.28 here; linear would be past 0.3.
+  expect(drawn(container)).toBeGreaterThan(0.2)
+  expect(drawn(container)).toBeLessThanOrEqual(0.28)
+})

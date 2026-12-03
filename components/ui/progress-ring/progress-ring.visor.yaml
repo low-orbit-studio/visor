@@ -26,9 +26,9 @@ theme_hooks:
   - name: --progress-ring-gradient / -angle / -cap
     description: conic (default), linear or solid; a linear gradient's angle (135deg); round (default) or flat ends. Read by style queries.
   - name: --progress-ring-track / -track-edge / -track-feather / -track-blur / -track-saturate / -notch
-    description: The track's fill (currentColor at 12%), its edge hairline, edge softness, backdrop blur and saturation, and half a step notch's width.
+    description: The track's fill (--text-primary at 12%), its edge hairline, edge softness, backdrop blur and saturation, and half a step notch's width.
   - name: --progress-ring-blur / -sheen / -cap-shadow / -failed
-    description: Blur on the ring, the lustre (0 to 1, off at 0), the head cap's shadow, and the failed arc's colour.
+    description: Blur on the ring, the lustre (0 to 1, off at 0), the head cap's shadow, and the failed arc's colour (opaque, --text-primary at 40% over --surface-page).
   - name: --progress-ring-frost / -frost-blur / -frost-saturate / -frost-size / -frost-feather / -frost-tint
     description: A frosted-glass disc behind the ring (off at 0), for a ring over a photo.
   - name: --progress-ring-value-scale / -value-weight / -value-color / -unit-color
@@ -36,7 +36,7 @@ theme_hooks:
   - name: --progress-ring-label-gap / -label-font-size / -label-font-weight / -label-color / -note-font-size / -note-color
     description: The words under the ring.
   - name: --progress-ring-jump-duration / -handoff-duration / -handoff-scale / -delay
-    description: A jump's ease (300ms), the done hand-off's fade (250ms) and growth (1.04), and the fade-in delay (600ms).
+    description: A jump's ease (--motion-duration-300), the done hand-off's fade (--motion-duration-200) and growth (1.04), and the fade-in delay (600ms).
 
 props:
   - name: value
@@ -69,7 +69,7 @@ props:
     description: Fade in only after this many ms (CSS, so server and client markup match).
   - name: jumpDuration
     type: number
-    description: A jump's ease, in ms. Overrides --progress-ring-jump-duration (300ms).
+    description: A jump's ease, in ms. Overrides --progress-ring-jump-duration (--motion-duration-300).
   - name: easing
     type: "(k: number) => number"
     default: inOutQuad
@@ -108,7 +108,7 @@ hooks:
 
 preview_url: "https://visor.design/docs/components/data-display/progress-ring"
 
-design_ref: "https://github.com/honchopgh/backstage/tree/main/tests/e2e/everything.spec.ts-snapshots/kit/progress-ring"
+design_ref: "docs/audits/VI-880/progress-ring-approved.png"
 
 example: |
   const paced = useProgressRingPace({ start, marks, plan, arrived })
