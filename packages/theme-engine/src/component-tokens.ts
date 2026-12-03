@@ -1835,7 +1835,7 @@ const progressRingFamily: ComponentTokenFamily = {
     { key: "value-scale", property: "font-size", description: "The percentage's size, as a share of the ring's diameter.", consumers: at(PROGRESS_RING, "0.25") },
     { key: "value-weight", property: "font-weight", description: "The percentage's weight.", consumers: at(PROGRESS_RING, "var(--font-weight-medium, 500)") },
     { key: "value-color", property: "color", description: "The percentage and the failed mark.", consumers: at(PROGRESS_RING, "var(--text-primary, #111827)") },
-    { key: "unit-color", property: "color", description: "The % sign.", consumers: at(PROGRESS_RING, "var(--text-tertiary, #9ca3af)") },
+    { key: "unit-color", property: "color", description: "The % sign.", consumers: at(PROGRESS_RING, "var(--text-secondary, #4b5563)") },
     { key: "label-gap", property: "gap", description: "Space between the ring and its words.", consumers: at(PROGRESS_RING, "var(--spacing-4, 1rem)") },
     { key: "label-font-size", property: "font-size", description: "The label's size.", consumers: at(PROGRESS_RING, "var(--font-size-sm, 0.875rem)") },
     { key: "label-font-weight", property: "font-weight", description: "The label's weight.", consumers: at(PROGRESS_RING, "var(--font-weight-medium, 500)") },
