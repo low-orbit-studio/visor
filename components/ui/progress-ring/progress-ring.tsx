@@ -69,6 +69,23 @@ export const notches = (ticks: number[]) => {
 /** How each notch layer composites (top first, as `notches` lists them): the caps add, the conic cuts the band. */
 const notchOps = (ticks: number[]) => [...ticks.map(() => "add, add"), "intersect"].join(", ")
 
+let ruler: CanvasRenderingContext2D | null | undefined
+
+/**
+ * Centre the digits by their ink, not their advance box: a "1" sits off centre in its cell (side bearings), and the
+ * trailing letter-spacing pads the right. Measures the string in the element's own font and nudges it by the difference.
+ */
+const centreInk = (el: HTMLElement | null) => {
+  ruler ??= typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d")
+  const text = el?.firstChild?.textContent
+  if (!el || !ruler?.measureText || !text) return
+  const cs = getComputedStyle(el)
+  ruler.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+  ruler.letterSpacing = cs.letterSpacing
+  const m = ruler.measureText(text)
+  el.style.translate = `${(m.width - m.actualBoundingBoxRight + m.actualBoundingBoxLeft) / 2}px 0`
+}
+
 const readMs = (el: Element | null) => {
   const style = el ? getComputedStyle(el) : null
   const raw = (style?.getPropertyValue("--progress-ring-jump-duration").trim() || style?.getPropertyValue("--motion-duration-300").trim()) ?? ""
@@ -139,6 +156,13 @@ const ProgressRing = React.forwardRef<HTMLDivElement, ProgressRingProps>(functio
   const root = React.useRef<HTMLDivElement>(null)
   React.useImperativeHandle(ref, () => root.current!)
   const p = useDrawn(state === "done" ? 1 : Math.min(100, Math.max(0, value)) / 100, root, jumpDuration, easing)
+  const digits = React.useRef<HTMLSpanElement>(null)
+  const shown = Math.floor(p * 100 + 1e-9)
+  React.useLayoutEffect(() => {
+    centreInk(digits.current)
+    // Again once a web font has loaded, or the first measure was in the fallback font.
+    document.fonts?.ready.then(() => centreInk(digits.current))
+  }, [shown, state, showValue])
   const [from, via, to] = colors?.length ? [colors[0], colors[Math.floor((colors.length - 1) / 2)], colors[colors.length - 1]] : []
   const vars = Object.fromEntries(
     Object.entries({
@@ -199,8 +223,8 @@ const ProgressRing = React.forwardRef<HTMLDivElement, ProgressRingProps>(functio
           {state === "failed" ? (
             <WarningCircle weight="bold" className={styles.icon} />
           ) : showValue ? (
-            <span className={styles.value}>
-              {Math.floor(p * 100 + 1e-9)}
+            <span ref={digits} className={styles.value}>
+              {shown}
               {/* Out of the flow, so only the digits are centred. */}
               <span className={styles.unit}>%</span>
             </span>
