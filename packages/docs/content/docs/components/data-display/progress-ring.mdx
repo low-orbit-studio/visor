@@ -1,0 +1,89 @@
+---
+title: Progress Ring
+description: A large ring that shows how far a load really is, with eased jumps that never move backward and rich styling controls.
+---
+
+import { ComponentPreview } from '@/components/preview';
+import { PropsTable } from '@/components/props-table';
+import { ProgressRingLooksDemo, ProgressRingPacedDemo, ProgressRingStatesDemo } from '@/components/ui/progress-ring-demos';
+
+## Paced by a Load's Steps
+
+Give the ring a `value` from 0 to 100. It never draws less than it already has, and a rise of more than 2
+points eases over 300ms (InOutQuad), so a step that lands early jumps smoothly instead of snapping.
+
+To show how far a load really is, pace it with `useProgressRingPace`: pass each step's usual time
+(`plan`), when each step landed (`marks`) and whether the data has `arrived`. The ring is held to
+the landed steps, creeps toward the next at the usual pace but never past 90% of its share, keeps
+closing on 95% when a step runs late, and reaches 100 only when the data arrives. `ticks` cuts a
+notch in the track where each step ends.
+
+<ComponentPreview
+  title="A paced load"
+  code={"import { ProgressRing } from '@/components/ui/progress-ring/progress-ring';\nimport { useProgressRingPace } from '@/components/ui/progress-ring/progress-ring-pace';\n\nconst paced = useProgressRingPace({ start, marks, plan: [400, 1200, 300, 600], arrived });\n\n<ProgressRing value={paced.value} label=\"Loading Your Projects\" showLabel ticks={paced.ticks} />"}
+>
+  <ProgressRingPacedDemo />
+</ComponentPreview>
+
+Set `delay={600}` so a quick load never flashes the ring. Start a new load with a new `key`.
+
+## States
+
+`note` adds a quiet second line (a slow or stalled load). `state="failed"` drains the arc and holds
+it where it stopped, with a warning mark. `state="done"` closes the arc, then grows a touch and fades
+out over 200ms while the screen draws under it.
+
+<ComponentPreview
+  title="Partway, slow and failed"
+  code={"<ProgressRing value={42} label=\"Loading\" showLabel ticks={[0.25, 0.6]} />\n<ProgressRing value={72} label=\"Still Loading\" note=\"Taking longer than usual\" showLabel />\n<ProgressRing value={35} state=\"failed\" label=\"Couldn't Load\" showLabel />"}
+>
+  <ProgressRingStatesDemo />
+</ComponentPreview>
+
+## Looks
+
+Every look is a token with a prop to override it: size, stroke and track width, the gradient's
+stops (`colors`), its kind (`conic`, `linear` or `solid`) and angle, round or flat caps, blur on the
+ring, a frosted track (`trackBlur`), and the lustre (`--progress-ring-sheen`, 0 to 1). Over a photo,
+`--progress-ring-frost` puts a frosted-glass disc behind the ring.
+
+<ComponentPreview
+  title="Conic with lustre, linear, hairline and three stops"
+  code={"<ProgressRing value={64} label=\"Conic\" stroke={9} trackWidth={8} style={{ '--progress-ring-sheen': 0.6 }} />\n<ProgressRing value={64} label=\"Linear\" stroke={12} gradient=\"linear\" angle={90} />\n<ProgressRing value={64} label=\"Hairline\" stroke={3} trackWidth={1} cap=\"flat\" gradient=\"solid\" />\n<ProgressRing value={64} label=\"Three Stops\" stroke={10} colors={['#7c3aed', '#f97316', '#eab308']} />"}
+>
+  <ProgressRingLooksDemo />
+</ComponentPreview>
+
+## Theming
+
+A theme binds any `--progress-ring-*` token from its yaml under `components.progress-ring`, for
+example `from`, `to`, `stroke`, `sheen` or `frost`. The full list, with every default, is in
+[Component Tokens](/docs/themes/component-tokens#progress-ring).
+
+## Installation
+
+```bash
+npx visor add progress-ring
+```
+
+This copies three files into your project:
+
+- `components/ui/progress-ring/progress-ring.tsx`: the component
+- `components/ui/progress-ring/progress-ring.module.css`: the styles
+- `components/ui/progress-ring/progress-ring-pace.ts`: `useProgressRingPace` and its pure pacing rules
+
+## API Reference
+
+### ProgressRingProps
+
+<PropsTable component="progress-ring" />
+
+The component also accepts all standard `<div>` HTML attributes, on the root.
+
+## Accessibility
+
+- The ring is a `role="progressbar"` named by `label`, with `aria-valuenow` in round tens: it is
+  read when the person moves to it, not announced as it moves.
+- The label and note sit in a `role="status"`, so a change to the words is announced.
+- With `prefers-reduced-motion: reduce` the ring draws each value at once (no easing) and the
+  hand-off fades without growing; `useProgressRingPace` shows only the landed steps.

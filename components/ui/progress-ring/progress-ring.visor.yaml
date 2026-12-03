@@ -1,0 +1,115 @@
+name: ProgressRing
+description: A large ring that shows how far a load really is — a gradient along the arc (conic, linear or solid), round or flat caps, a track that can be frosted, a notch at each step, a head cap that shadows the tail as it closes, a tube-like lustre, eased jumps (InOutQuad), a done hand-off and a failed state. It never draws less than it already has. Every look is a --progress-ring-* token.
+extends: HTMLDivElement
+category: data-display
+
+when_to_use:
+  - A whole screen or panel waiting on a read whose progress can be estimated (steps reported as they finish, plus how long they usually take)
+  - A wait long enough to be watched (past about 600 ms); set delay so a quick load never flashes it
+
+when_not_to_use:
+  - An inline wait in a button or row (use Spinner)
+  - A wait with no progress signal at all (use Spinner or Skeleton); a ring that guesses is worse than one that turns
+  - A form's steps or sections (use SegmentedProgress)
+  - A thin progress line across a card or page (use Progress)
+
+why: >
+  Progress is a bar and Spinner turns with no value. A load with real steps deserves a ring that says how far it is,
+  and a large one is the screen's one focal point while it waits, so it carries the look: gradient, caps, lustre, frost.
+  It never moves backward, and a step that lands early eases instead of snapping.
+
+theme_hooks:
+  - name: --progress-ring-size / -stroke / -track-width
+    description: Diameter (160px), arc stroke (8px) and track width (the stroke). Theme keys components.progress-ring.size, stroke, track-width.
+  - name: --progress-ring-from / -via / -to
+    description: The arc's gradient stops, start to head (--accent, an oklch mix, --primary).
+  - name: --progress-ring-gradient / -angle / -cap
+    description: conic (default), linear or solid; a linear gradient's angle (135deg); round (default) or flat ends. Read by style queries.
+  - name: --progress-ring-track / -track-edge / -track-feather / -track-blur / -track-saturate / -notch
+    description: The track's fill (--text-primary at 12%), its edge hairline, edge softness, backdrop blur and saturation, and half a step notch's width.
+  - name: --progress-ring-blur / -sheen / -cap-shadow / -failed
+    description: Blur on the ring, the lustre (0 to 1, off at 0), the head cap's shadow, and the failed arc's colour (opaque, --text-primary at 40% over --surface-page).
+  - name: --progress-ring-frost / -frost-blur / -frost-saturate / -frost-size / -frost-feather / -frost-tint
+    description: A frosted-glass disc behind the ring (off at 0), for a ring over a photo.
+  - name: --progress-ring-value-scale / -value-weight / -value-color / -unit-color
+    description: The percentage in the middle.
+  - name: --progress-ring-label-gap / -label-font-size / -label-font-weight / -label-color / -note-font-size / -note-color
+    description: The words under the ring.
+  - name: --progress-ring-jump-duration / -handoff-duration / -handoff-scale / -delay
+    description: A jump's ease (--motion-duration-300), the done hand-off's fade (--motion-duration-200) and growth (1.04), and the fade-in delay (600ms).
+
+props:
+  - name: value
+    type: number
+    required: true
+    description: How far, 0 to 100. The ring never draws less than it already has; start a new load with a new key. A rise of more than 2 points eases over the jump duration; smaller rises draw at once.
+  - name: label
+    type: string
+    required: true
+    description: What is loading, in the person's words. The progressbar's name; shown under the ring with showLabel, announced through a role="status".
+  - name: showLabel
+    type: boolean
+    default: "false"
+  - name: note
+    type: ReactNode
+    description: A second line under the label (a slow or stalled load), announced with it.
+  - name: showValue
+    type: boolean
+    default: "true"
+    description: The percentage in the middle.
+  - name: state
+    type: '"loading" | "done" | "failed"'
+    default: '"loading"'
+    description: done closes the arc, then hands off (grows a touch and fades over --progress-ring-handoff-duration). failed drains the arc to --progress-ring-failed, holds it where it stopped and shows a warning mark.
+  - name: ticks
+    type: number[]
+    description: Where each step ends, 0 to 1. A notch cut through the track at each; the arc covers it once passed.
+  - name: delay
+    type: number
+    description: Fade in only after this many ms (CSS, so server and client markup match).
+  - name: jumpDuration
+    type: number
+    description: A jump's ease, in ms. Overrides --progress-ring-jump-duration (--motion-duration-300).
+  - name: easing
+    type: "(k: number) => number"
+    default: inOutQuad
+    description: The jump's easing, 0 to 1 in and out.
+  - name: size / stroke / trackWidth / blur / trackBlur
+    type: number
+    description: Px overrides of their tokens.
+  - name: colors
+    type: string[]
+    description: Gradient stops, start to head; one colour is solid. Overrides --progress-ring-from / -via / -to.
+  - name: trackColor
+    type: string
+  - name: gradient
+    type: '"conic" | "linear" | "solid"'
+    default: '"conic"'
+    description: conic stretches the stops along the arc, so the head always carries the last colour; linear lays them across the ring at angle.
+  - name: angle
+    type: number
+    description: A linear gradient's angle, in degrees.
+  - name: cap
+    type: '"round" | "flat"'
+    default: '"round"'
+
+dependencies:
+  - "@phosphor-icons/react"
+  - "@loworbitstudio/visor-core"
+
+hooks:
+  - name: useProgressRingPace
+    description: >
+      useProgressRingPace({ start, marks, plan, arrived, failed }), from progress-ring-pace.ts. plan is each step's
+      usual gap in ms (the last being the reply after the last step); marks is when each step landed. The ring is held
+      to the landed steps, creeps toward the next at the usual pace but never past 90% of its share until it lands,
+      keeps closing on 95% when a step is late, never moves backward, and reaches 100 only when arrived. Reduced motion
+      shows only the landed steps. Returns { value, pace: "normal" | "slow" | "stalled", ticks }.
+
+preview_url: "https://visor.design/docs/components/data-display/progress-ring"
+
+design_ref: "docs/audits/VI-880/progress-ring-approved.png"
+
+example: |
+  const paced = useProgressRingPace({ start, marks, plan, arrived })
+  <ProgressRing value={paced.value} label="Loading Your Projects" showLabel ticks={paced.ticks} delay={600} />

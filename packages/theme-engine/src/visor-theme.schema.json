@@ -833,6 +833,13 @@
             "$ref": "#/$defs/componentTokenBinding"
           }
         },
+        "progress-ring": {
+          "type": "object",
+          "description": "ProgressRing \u2014 its size and stroke, the arc's gradient, the track and its frost, the lustre, the words, and the timing of a jump and the done hand-off. Keys: size, stroke, track-width, from, via, to, angle, track, track-edge, track-feather, track-blur, track-saturate, notch, blur, sheen, cap-shadow, failed, frost, frost-blur, frost-saturate, frost-size, frost-feather, frost-tint, value-scale, value-weight, value-color, unit-color, label-gap, label-font-size, label-font-weight, label-color, note-font-size, note-color, jump-duration, handoff-duration, handoff-scale, delay, gradient, cap.",
+          "additionalProperties": {
+            "$ref": "#/$defs/componentTokenBinding"
+          }
+        },
         "radio-step": {
           "type": "object",
           "description": "RadioGroup `variant=\"stepped\"` \u2014 the key colour, the well and its radius, the resting ink, the icon size, and the chosen tile's fill and hairline. Keys: key, well, well-radius, ink, icon-size, selected-bg, selected-border.",

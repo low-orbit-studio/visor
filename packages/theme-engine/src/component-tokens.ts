@@ -149,6 +149,7 @@ const PROPORTION_BAR = "components/ui/proportion-bar/proportion-bar.module.css";
 const TOGGLE_GROUP = "components/ui/toggle-group/toggle-group.module.css";
 const RADIO_GROUP = "components/ui/radio-group/radio-group.module.css";
 const REACH_RINGS = "components/ui/reach-rings/reach-rings.module.css";
+const PROGRESS_RING = "components/ui/progress-ring/progress-ring.module.css";
 const TOOLTIP = "components/ui/tooltip/tooltip.module.css";
 const ACTION_ROW = "components/ui/action-row/action-row.module.css";
 const DIALOG_FIELD = "blocks/dialog-field/dialog-field.module.css";
@@ -1801,6 +1802,55 @@ const reachRingsFamily: ComponentTokenFamily = {
   ],
 };
 
+// VI-880: ProgressRing.
+const progressRingFamily: ComponentTokenFamily = {
+  family: "progress-ring",
+  prefix: "progress-ring",
+  description:
+    "ProgressRing \u2014 its size and stroke, the arc's gradient, the track and its frost, the lustre, the words, and the timing of a jump and the done hand-off.",
+  tokens: [
+    { key: "size", property: "width", description: "Ring diameter.", consumers: at(PROGRESS_RING, "160px") },
+    { key: "stroke", property: "stroke width", description: "The arc's stroke width.", consumers: at(PROGRESS_RING, "8px") },
+    { key: "track-width", property: "stroke width", description: "The track's width. Default is the stroke.", consumers: at(PROGRESS_RING, "var(--_w)") },
+    { key: "from", property: "background", description: "The arc's first gradient stop, at its start.", consumers: at(PROGRESS_RING, "var(--accent, #6b7280)") },
+    { key: "via", property: "background", description: "The arc's middle stop. Default is an oklch mix of from and to.", consumers: at(PROGRESS_RING, "color-mix(in oklch, var(--_from), var(--_to))") },
+    { key: "to", property: "background", description: "The arc's last stop, at its head (and the head cap).", consumers: at(PROGRESS_RING, "var(--primary, #111827)") },
+    { key: "angle", property: "background", description: "A linear gradient's angle.", consumers: at(PROGRESS_RING, "135deg") },
+    { key: "track", property: "background", description: "The track's fill.", consumers: at(PROGRESS_RING, "color-mix(in srgb, var(--text-primary, #111827) 12%, transparent)") },
+    { key: "track-edge", property: "background", description: "A hairline at the track's inner and outer edge.", consumers: at(PROGRESS_RING, "transparent") },
+    { key: "track-feather", property: "mask-image", description: "How soft the track's edges are.", consumers: at(PROGRESS_RING, "1px") },
+    { key: "track-blur", property: "backdrop-filter", description: "Backdrop blur through the track: a frosted track over a photo.", consumers: at(PROGRESS_RING, "0px") },
+    { key: "track-saturate", property: "backdrop-filter", description: "Saturation through the frosted track.", consumers: at(PROGRESS_RING, "1") },
+    { key: "notch", property: "mask-image", description: "Half a step notch's width, as an angle.", consumers: at(PROGRESS_RING, "0.006turn") },
+    { key: "blur", property: "filter", description: "Blur on the ring itself.", consumers: at(PROGRESS_RING, "0px") },
+    { key: "sheen", property: "opacity", description: "The lustre, 0 to 1: the stroke shaded like a tube and lit from the top left.", consumers: at(PROGRESS_RING, "0") },
+    { key: "cap-shadow", property: "box-shadow", description: "The head cap's tight shadow on the ring as it closes over its tail.", consumers: at(PROGRESS_RING, "color-mix(in srgb, var(--color-black, #000000) 50%, transparent)") },
+    { key: "failed", property: "background", description: "The drained arc (and its head cap) in the failed state. Default is opaque: the ink at 40% over the page.", consumers: at(PROGRESS_RING, "color-mix(in srgb, var(--text-primary, #111827) 40%, var(--surface-page, #ffffff))") },
+    { key: "frost", property: "opacity", description: "A frosted-glass disc behind the ring, 0 to 1. Off at 0.", consumers: at(PROGRESS_RING, "0") },
+    { key: "frost-blur", property: "backdrop-filter", description: "The frost's blur.", consumers: at(PROGRESS_RING, "0px") },
+    { key: "frost-saturate", property: "backdrop-filter", description: "Saturation through the frost.", consumers: at(PROGRESS_RING, "1") },
+    { key: "frost-size", property: "inset", description: "The frost's diameter, in ring widths.", consumers: at(PROGRESS_RING, "1.6") },
+    { key: "frost-feather", property: "mask-image", description: "How much of the frost's radius fades out, 0 to 1.", consumers: at(PROGRESS_RING, "0.6") },
+    { key: "frost-tint", property: "background", description: "A tint over the frost.", consumers: at(PROGRESS_RING, "transparent") },
+    { key: "value-scale", property: "font-size", description: "The percentage's size, as a share of the ring's diameter.", consumers: at(PROGRESS_RING, "0.25") },
+    { key: "value-weight", property: "font-weight", description: "The percentage's weight.", consumers: at(PROGRESS_RING, "var(--font-weight-medium, 500)") },
+    { key: "value-color", property: "color", description: "The percentage and the failed mark.", consumers: at(PROGRESS_RING, "var(--text-primary, #111827)") },
+    { key: "unit-color", property: "color", description: "The % sign.", consumers: at(PROGRESS_RING, "var(--text-tertiary, #9ca3af)") },
+    { key: "label-gap", property: "gap", description: "Space between the ring and its words.", consumers: at(PROGRESS_RING, "var(--spacing-4, 1rem)") },
+    { key: "label-font-size", property: "font-size", description: "The label's size.", consumers: at(PROGRESS_RING, "var(--font-size-sm, 0.875rem)") },
+    { key: "label-font-weight", property: "font-weight", description: "The label's weight.", consumers: at(PROGRESS_RING, "var(--font-weight-medium, 500)") },
+    { key: "label-color", property: "color", description: "The label's ink.", consumers: at(PROGRESS_RING, "var(--text-secondary, #4b5563)") },
+    { key: "note-font-size", property: "font-size", description: "The note's size.", consumers: at(PROGRESS_RING, "var(--font-size-xs, 0.75rem)") },
+    { key: "note-color", property: "color", description: "The note's ink.", consumers: at(PROGRESS_RING, "var(--text-tertiary, #9ca3af)") },
+    { key: "jump-duration", property: "transition-delay", description: "How long a jump eases (and the done hand-off waits for the arc to close).", consumers: at(PROGRESS_RING, "var(--motion-duration-300, 300ms)") },
+    { key: "handoff-duration", property: "transition-duration", description: "The done hand-off's fade.", consumers: at(PROGRESS_RING, "var(--motion-duration-200, 200ms)") },
+    { key: "handoff-scale", property: "scale", description: "How much the ring grows as it hands off.", consumers: at(PROGRESS_RING, "1.04") },
+    { key: "delay", property: "animation-delay", description: "The fade-in's delay when the delay prop is set.", consumers: at(PROGRESS_RING, "600ms") },
+    { key: "gradient", property: "background", description: "The arc's gradient: conic (stops along the arc), linear (across the ring at angle) or solid (the to colour). Read by a style query.", consumers: [], recommended: "conic" },
+    { key: "cap", property: "mask-image", description: "The arc's ends: round or flat. Read by a style query.", consumers: [], recommended: "round" },
+  ],
+};
+
 const adminUiFamily: ComponentTokenFamily = {
   family: "admin-ui",
   prefix: "admin-ui",
@@ -2002,6 +2052,7 @@ export const COMPONENT_TOKEN_FAMILIES: readonly ComponentTokenFamily[] = [
   radioCardFamily,
   radioStepFamily,
   reachRingsFamily,
+  progressRingFamily,
   tooltipFamily,
   actionRowFamily,
   inputAffixFamily,
