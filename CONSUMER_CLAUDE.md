@@ -83,6 +83,7 @@ npx visor add <component-name> --overwrite
 | `decision-dock` | Floating answer bar: answer buttons with keys, a Needs Work note, a sent state |
 | `popover` | Floating content panel anchored to a trigger |
 | `progress` | Horizontal bar indicating completion |
+| `progress-ring` | Large ring showing how far a load really is, eased and never backward |
 | `proportion-bar` | One total split into parts by value, with a legend |
 | `reach-rings` | Concentric rings lit from the centre out to show how far something reaches |
 | `skeleton` | Placeholder shimmer for loading states |
