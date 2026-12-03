@@ -336,7 +336,7 @@
   position: absolute;
   left: 100%;
   top: 0.3em;
-  margin-left: 0.12em;
+  translate: 0.12em 0;
   font-size: 0.36em;
   line-height: 1;
   letter-spacing: 0;
