@@ -1175,6 +1175,61 @@ components:
     dot: "#2ce0e6"
 ```
 
+### `progress-ring`
+
+ProgressRing — its size and stroke, the arc's gradient, the track and its frost, the lustre, the words, and the timing of a jump and the done hand-off.
+
+| Token | Binds | Falls back to |
+|---|---|---|
+| `--progress-ring-size` | Ring diameter. | `160px` |
+| `--progress-ring-stroke` | The arc's stroke width. | `8px` |
+| `--progress-ring-track-width` | The track's width. Default is the stroke. | `var(--_w)` |
+| `--progress-ring-from` | The arc's first gradient stop, at its start. | `var(--accent, #6b7280)` |
+| `--progress-ring-via` | The arc's middle stop. Default is an oklch mix of from and to. | `color-mix(in oklch, var(--_from), var(--_to))` |
+| `--progress-ring-to` | The arc's last stop, at its head (and the head cap). | `var(--primary, #111827)` |
+| `--progress-ring-angle` | A linear gradient's angle. | `135deg` |
+| `--progress-ring-track` | The track's fill. | `color-mix(in srgb, currentColor 12%, transparent)` |
+| `--progress-ring-track-edge` | A hairline at the track's inner and outer edge. | `transparent` |
+| `--progress-ring-track-feather` | How soft the track's edges are. | `1px` |
+| `--progress-ring-track-blur` | Backdrop blur through the track: a frosted track over a photo. | `0px` |
+| `--progress-ring-track-saturate` | Saturation through the frosted track. | `1` |
+| `--progress-ring-notch` | Half a step notch's width, as an angle. | `0.006turn` |
+| `--progress-ring-blur` | Blur on the ring itself. | `0px` |
+| `--progress-ring-sheen` | The lustre, 0 to 1: the stroke shaded like a tube and lit from the top left. | `0` |
+| `--progress-ring-cap-shadow` | The head cap's tight shadow on the ring as it closes over its tail. | `rgb(0 0 0 / 0.5)` |
+| `--progress-ring-failed` | The drained arc in the failed state. | `color-mix(in srgb, currentColor 40%, transparent)` |
+| `--progress-ring-frost` | A frosted-glass disc behind the ring, 0 to 1. Off at 0. | `0` |
+| `--progress-ring-frost-blur` | The frost's blur. | `0px` |
+| `--progress-ring-frost-saturate` | Saturation through the frost. | `1` |
+| `--progress-ring-frost-size` | The frost's diameter, in ring widths. | `1.6` |
+| `--progress-ring-frost-feather` | How much of the frost's radius fades out, 0 to 1. | `0.6` |
+| `--progress-ring-frost-tint` | A tint over the frost. | `transparent` |
+| `--progress-ring-value-scale` | The percentage's size, as a share of the ring's diameter. | `0.25` |
+| `--progress-ring-value-weight` | The percentage's weight. | `500` |
+| `--progress-ring-value-color` | The percentage and the failed mark. | `currentColor` |
+| `--progress-ring-unit-color` | The % sign. | `color-mix(in srgb, currentColor 48%, transparent)` |
+| `--progress-ring-label-gap` | Space between the ring and its words. | `18px` |
+| `--progress-ring-label-font-size` | The label's size. | `15px` |
+| `--progress-ring-label-font-weight` | The label's weight. | `520` |
+| `--progress-ring-label-color` | The label's ink. | `color-mix(in srgb, currentColor 80%, transparent)` |
+| `--progress-ring-note-font-size` | The note's size. | `14px` |
+| `--progress-ring-note-color` | The note's ink. | `color-mix(in srgb, currentColor 56%, transparent)` |
+| `--progress-ring-jump-duration` | How long a jump eases (and the done hand-off waits for the arc to close). | `300ms` |
+| `--progress-ring-handoff-duration` | The done hand-off's fade. | `250ms` |
+| `--progress-ring-handoff-scale` | How much the ring grows as it hands off. | `1.04` |
+| `--progress-ring-delay` | The fade-in's delay when the delay prop is set. | `600ms` |
+| `--progress-ring-gradient` | The arc's gradient: conic (stops along the arc), linear (across the ring at angle) or solid (the to colour). Read by a style query. | `conic` (recommended; read by a style query, not `var()`) |
+| `--progress-ring-cap` | The arc's ends: round or flat. Read by a style query. | `round` (recommended; read by a style query, not `var()`) |
+
+```yaml
+components:
+  progress-ring:
+    from: "#7c3aed"
+    to: "#db2777"
+    sheen: "0.6"
+    stroke: "9px"
+```
+
 ### `radio-step`
 
 RadioGroup `variant="stepped"` — the key colour, the well and its radius, the resting ink, the icon size, and the chosen tile's fill and hairline.

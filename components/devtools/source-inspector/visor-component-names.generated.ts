@@ -369,6 +369,7 @@ export const VISOR_COMPONENT_NAMES: ReadonlySet<string> = new Set([
   "PricingSection",
   "ProfileMenu",
   "Progress",
+  "ProgressRing",
   "ProportionBar",
   "PrototypeReview",
   "QuickActions",

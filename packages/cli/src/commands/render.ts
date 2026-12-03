@@ -559,6 +559,12 @@ export const FIXTURES: Record<string, Record<string, Fixture>> = {
       props: `{ style: { width: 640, height: 240 }, defaultSize: 280, minStart: 200, minEnd: 240, dividerLabel: "Resize editor and preview", children: [React.createElement("div", { key: "a", style: { padding: 16 } }, "Editor"), React.createElement("div", { key: "b", style: { padding: 16 } }, "Preview")] }`,
     },
   },
+  // VI-880: partway with two step notches and the label, a lustred two-colour conic look nearly closed, and failed.
+  "progress-ring": {
+    default: { export: "ProgressRing", props: `{ value: 42, label: "Loading Your Projects", showLabel: true, ticks: [0.25, 0.6] }` },
+    lustre: { export: "ProgressRing", props: `{ value: 88, label: "Loading Your Projects", showLabel: true, colors: ["#7c3aed", "#db2777"], stroke: 9, trackWidth: 8, style: { "--progress-ring-sheen": 0.6 } }` },
+    failed: { export: "ProgressRing", props: `{ value: 35, state: "failed", label: "Couldn't Load", showLabel: true, ticks: [0.25, 0.6] }` },
+  },
   // VI-766: hours by bucket with a hatched and an alert part, money in thin with stripes, and empty.
   "proportion-bar": {
     default: {

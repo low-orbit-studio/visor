@@ -8,8 +8,8 @@
 ### Container / Layout (5)
 - badge, card, resizable-split, sheet, sidebar
 
-### Content Display (14)
-- accordion, avatar, before-after-compare, carousel, collapsible, image, layer-chart, meter, photo-backdrop, progress, proportion-bar, reach-rings, rich-text, separator, skeleton
+### Content Display (15)
+- accordion, avatar, before-after-compare, carousel, collapsible, image, layer-chart, meter, photo-backdrop, progress, progress-ring, proportion-bar, reach-rings, rich-text, separator, skeleton
 
 ### Navigation (5)
 - bottom-nav, breadcrumb, command, navbar, pagination

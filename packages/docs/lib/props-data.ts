@@ -1290,6 +1290,29 @@ export const propsData: Record<string, PropDef[]> = {
     { name: 'formatHours', type: '(hours: number) => string', default: '"{n} h"', description: 'Formats a total for the legend and the lanes\' names.' },
   ],
 
+  'progress-ring': [
+    { name: 'value', type: 'number', required: true, description: 'How far, 0 to 100. The ring never draws less than it already has; start a new load with a new key. A rise of more than 2 points eases over the jump duration; smaller rises draw at once.' },
+    { name: 'label', type: 'string', required: true, description: 'What is loading, in the person\'s words. The progressbar\'s name; shown under the ring with showLabel and announced through a role="status".' },
+    { name: 'showLabel', type: 'boolean', default: 'false', description: 'Show the label under the ring.' },
+    { name: 'note', type: 'ReactNode', description: 'A second line under the label (a slow or stalled load), announced with it.' },
+    { name: 'showValue', type: 'boolean', default: 'true', description: 'The percentage in the middle.' },
+    { name: 'state', type: "'loading' | 'done' | 'failed'", default: "'loading'", description: 'done closes the arc, then grows a touch and fades. failed drains the arc, holds it where it stopped and shows a warning mark.' },
+    { name: 'ticks', type: 'number[]', description: 'Where each step ends, 0 to 1: a notch cut through the track at each.' },
+    { name: 'delay', type: 'number', description: 'Fade in only after this many ms, so a quick load never flashes the ring.' },
+    { name: 'jumpDuration', type: 'number', description: 'A jump\'s ease, in ms. Overrides --progress-ring-jump-duration (300ms).' },
+    { name: 'easing', type: '(k: number) => number', default: 'inOutQuad', description: 'The jump\'s easing, 0 to 1 in and out.' },
+    { name: 'size', type: 'number', description: 'Diameter in px. Overrides --progress-ring-size (160px).' },
+    { name: 'stroke', type: 'number', description: 'Arc stroke in px. Overrides --progress-ring-stroke (8px).' },
+    { name: 'trackWidth', type: 'number', description: 'Track width in px. Overrides --progress-ring-track-width (the stroke).' },
+    { name: 'colors', type: 'string[]', description: 'Gradient stops, start to head; one colour is solid. Overrides --progress-ring-from / -via / -to.' },
+    { name: 'trackColor', type: 'string', description: 'Overrides --progress-ring-track.' },
+    { name: 'gradient', type: "'conic' | 'linear' | 'solid'", default: "'conic'", description: 'conic stretches the stops along the arc, so the head always carries the last colour; linear lays them across the ring at angle.' },
+    { name: 'angle', type: 'number', description: 'A linear gradient\'s angle, in degrees.' },
+    { name: 'cap', type: "'round' | 'flat'", default: "'round'", description: 'The arc\'s ends.' },
+    { name: 'blur', type: 'number', description: 'Blur on the ring itself, in px.' },
+    { name: 'trackBlur', type: 'number', description: 'Backdrop blur through the track, in px (a frosted track over a photo).' },
+  ],
+
   'proportion-bar': [
     {
       name: 'parts',

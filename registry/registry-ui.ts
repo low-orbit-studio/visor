@@ -649,6 +649,28 @@ export const ui: Registry = [
     ],
   },
   {
+    name: "progress-ring",
+    type: "registry:ui",
+    description:
+      "A large ring that shows how far a load really is: a gradient along the arc, round or flat caps, a frostable track with a notch at each step, a lustre, eased jumps that never move backward, a done hand-off and a failed state. With useProgressRingPace, which paces it by a load's real steps.",
+    dependencies: ["@phosphor-icons/react", "@loworbitstudio/visor-core"],
+    registryDependencies: ["utils"],
+    files: [
+      {
+        path: "components/ui/progress-ring/progress-ring.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/ui/progress-ring/progress-ring.module.css",
+        type: "registry:ui",
+      },
+      {
+        path: "components/ui/progress-ring/progress-ring-pace.ts",
+        type: "registry:ui",
+      },
+    ],
+  },
+  {
     name: "proportion-bar",
     type: "registry:ui",
     description:

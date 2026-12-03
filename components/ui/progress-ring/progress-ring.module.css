@@ -1,0 +1,384 @@
+/* ProgressRing (VI-880)
+ *
+ * A large ring that shows how far a load is. Every look is a --progress-ring-* token, read with its fallback here and
+ * never declared on the root, so a theme binds it (the Spinner's VI-625 lesson). The arc is one gradient layer cut by a
+ * mask: the ring band, intersected with the sector swept so far, plus a round cap at each end. Masks are drawn at device
+ * pixels, so the ring stays sharp at any size. The geometry runs on CSS trig from one number, --_p (0 to 1), which the component writes as it draws.
+ */
+
+/* How shown the ring is, 0 to 1. The fades run on this and each layer reads it, never opacity on the root: an ancestor
+   below full opacity cuts off what a backdrop blur sees, so the frost would vanish for the length of every fade. */
+@property --_progress-ring-fade {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+/* How far the ring has grown at the hand-off. The layers scale, never the root, and the track grows by its geometry: under
+   a transform, the track's backdrop blur makes Chrome cut the frost's blur off in a straight line at the track's box. */
+@property --_progress-ring-grow {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes progress-ring-in {
+  from {
+    --_progress-ring-fade: 0;
+  }
+  to {
+    --_progress-ring-fade: 1;
+  }
+}
+
+.root {
+  --_s: var(--progress-ring-size, 160px);
+  --_w: var(--progress-ring-stroke, 8px);
+  --_tw: var(--progress-ring-track-width, var(--_w));
+  --_band: max(var(--_w), var(--_tw));
+  /* The radius of the ring's centre line. */
+  --_rc: calc(var(--_s) / 2 - var(--_band) / 2 - 1px);
+  --_p: 0;
+  --_notch: var(--progress-ring-notch, 0.006turn);
+  /* No ticks: a solid track (the component writes the notch mask here from ticks). */
+  --_notches: linear-gradient(#000 0 0);
+  --_from: var(--progress-ring-from, var(--accent, #6b7280));
+  --_to: var(--progress-ring-to, var(--primary, #111827));
+  --_via: var(--progress-ring-via, color-mix(in oklch, var(--_from), var(--_to)));
+  --_tf: var(--progress-ring-track-feather, 1px);
+
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--progress-ring-label-gap, 18px);
+  transition:
+    --_progress-ring-fade var(--progress-ring-handoff-duration, 250ms) var(--motion-easing-out, ease-out),
+    --_progress-ring-grow var(--progress-ring-handoff-duration, 250ms) var(--motion-easing-out, ease-out);
+}
+
+.root[data-delay] {
+  animation: progress-ring-in var(--motion-duration-300, 300ms) var(--motion-easing-out, ease-out) var(--progress-ring-delay, 600ms) both;
+}
+
+/* Done: the arc is full; the ring then hands off, growing a touch as it fades, while the screen draws under it. */
+.root[data-state="done"] {
+  --_progress-ring-fade: 0;
+  --_progress-ring-grow: var(--progress-ring-handoff-scale, 1.04);
+  transition-delay: var(--progress-ring-jump-duration, 300ms);
+}
+
+
+.ring {
+  position: relative;
+  width: var(--_s);
+  height: var(--_s);
+  flex-shrink: 0;
+}
+
+.track,
+.arc {
+  position: absolute;
+  inset: 0;
+}
+
+.track,
+.arcBlur,
+.center,
+.words {
+  opacity: var(--_progress-ring-fade);
+}
+
+.arcBlur,
+.center,
+.words {
+  scale: var(--_progress-ring-grow);
+}
+
+/* The frost: frosted glass behind the ring, --progress-ring-frost-size times its width, with no edge at all. It is a
+   progressive blur: three discs, each smaller and blurrier than the last, so the blur itself thins out toward the rim
+   (one blurred disc fading out shows a ghost of the sharp photo where it fades). Each fades from its middle along a
+   smooth curve. The outermost carries the tint and the saturation. Off until --progress-ring-frost (0 to 1) is set.
+   Chrome drops a backdrop blur's mask under a transform or a rounded overflow clip, and the frost and the frosted track
+   then show as square boxes: a container that rounds its corners over a photo ring clips with clip-path instead. */
+.frost {
+  --_ff: var(--progress-ring-frost-feather, 0.6);
+  --_fs: calc(var(--progress-ring-frost-size, 1.6) * var(--_k));
+  position: absolute;
+  inset: calc(var(--_s) * (1 - var(--_fs)) / 2);
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(calc(var(--progress-ring-frost-blur, 0px) * var(--_b))) saturate(var(--_sat, 1));
+  backdrop-filter: blur(calc(var(--progress-ring-frost-blur, 0px) * var(--_b))) saturate(var(--_sat, 1));
+  opacity: calc(var(--progress-ring-frost, 0) * var(--_progress-ring-fade));
+  /* Solid to 1 - feather of the radius, then a smoothstep fall-off to nothing at the rim. */
+  mask-image: radial-gradient(
+    circle closest-side,
+    #000 calc((1 - var(--_ff)) * 100%),
+    rgb(0 0 0 / 0.957) calc((1 - var(--_ff) * 0.875) * 100%),
+    rgb(0 0 0 / 0.844) calc((1 - var(--_ff) * 0.75) * 100%),
+    rgb(0 0 0 / 0.684) calc((1 - var(--_ff) * 0.625) * 100%),
+    rgb(0 0 0 / 0.5) calc((1 - var(--_ff) * 0.5) * 100%),
+    rgb(0 0 0 / 0.316) calc((1 - var(--_ff) * 0.375) * 100%),
+    rgb(0 0 0 / 0.156) calc((1 - var(--_ff) * 0.25) * 100%),
+    rgb(0 0 0 / 0.043) calc((1 - var(--_ff) * 0.125) * 100%),
+    transparent 100%
+  );
+}
+
+.frost:nth-child(1) {
+  --_k: 1;
+  --_b: 0.25;
+  --_sat: var(--progress-ring-frost-saturate, 1);
+  background: var(--progress-ring-frost-tint, transparent);
+}
+
+.frost:nth-child(2) {
+  --_k: 0.8;
+  --_b: 0.5;
+}
+
+.frost:nth-child(3) {
+  --_k: 0.6;
+  --_b: 0.85;
+}
+
+/* The track: the band only, frosted when --progress-ring-track-blur is set, cut by a notch where each step ends (the
+   component writes --_notches from ticks), with a hairline at its inner and outer edge. Its edges fade over
+   --progress-ring-track-feather, centred on each edge; the box grows by the feather so the fade is never cut off. At the
+   hand-off the band grows with --_progress-ring-grow (see there). */
+.track {
+  --_trc: calc(var(--_rc) * var(--_progress-ring-grow));
+  --_ttw: calc(var(--_tw) * var(--_progress-ring-grow));
+  inset: calc(var(--_tf) * -1 - var(--_s) * (var(--_progress-ring-grow) - 1) / 2);
+  background: var(--progress-ring-track, color-mix(in srgb, currentColor 12%, transparent));
+  -webkit-backdrop-filter: blur(var(--progress-ring-track-blur, 0px)) saturate(var(--progress-ring-track-saturate, 1));
+  backdrop-filter: blur(var(--progress-ring-track-blur, 0px)) saturate(var(--progress-ring-track-saturate, 1));
+  mask-image:
+    radial-gradient(
+      circle closest-side,
+      transparent calc(var(--_trc) - var(--_ttw) / 2 - var(--_tf) / 2),
+      #000 calc(var(--_trc) - var(--_ttw) / 2 + min(var(--_tf), var(--_ttw)) / 2),
+      #000 calc(var(--_trc) + var(--_ttw) / 2 - min(var(--_tf), var(--_ttw)) / 2),
+      transparent calc(var(--_trc) + var(--_ttw) / 2 + var(--_tf) / 2)
+    ),
+    var(--_notches);
+  mask-composite: intersect;
+}
+
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--progress-ring-track-edge, transparent);
+  mask-image: radial-gradient(
+    circle closest-side,
+    transparent calc(var(--_trc) - var(--_ttw) / 2),
+    #000 calc(var(--_trc) - var(--_ttw) / 2 + 0.25px),
+    #000 calc(var(--_trc) - var(--_ttw) / 2 + 1px),
+    transparent calc(var(--_trc) - var(--_ttw) / 2 + 1.5px),
+    transparent calc(var(--_trc) + var(--_ttw) / 2 - 1.5px),
+    #000 calc(var(--_trc) + var(--_ttw) / 2 - 1px),
+    #000 calc(var(--_trc) + var(--_ttw) / 2 - 0.25px),
+    transparent calc(var(--_trc) + var(--_ttw) / 2)
+  );
+}
+
+/* Blur goes on a wrapper: a filter runs before the mask, so on the arc itself the mask would cut the blur off. */
+.arcBlur {
+  position: absolute;
+  inset: 0;
+  filter: blur(var(--progress-ring-blur, 0px));
+}
+
+.root[data-empty] .arcBlur {
+  opacity: 0;
+}
+
+.arc {
+  --_cap: calc(var(--_w) / 2);
+  /* Conic (the default): the stops stretch along the arc, so the head always carries the last colour. Past the head the
+     last colour runs on to the far side, then the first, so each round cap takes its own end's colour. */
+  background: conic-gradient(
+    from 0turn,
+    var(--_from) 0turn,
+    var(--_via) calc(var(--_p) * 0.5turn),
+    var(--_to) calc(var(--_p) * 1turn),
+    var(--_to) calc((var(--_p) + 1) * 0.5turn),
+    var(--_from) calc((var(--_p) + 1) * 0.5turn)
+  );
+  mask-image:
+    radial-gradient(circle at 50% calc(50% - var(--_rc)), #000 calc(var(--_cap) - 0.5px), transparent calc(var(--_cap) + 0.5px)),
+    radial-gradient(
+      circle at calc(50% + sin(var(--_p) * 1turn) * var(--_rc)) calc(50% - cos(var(--_p) * 1turn) * var(--_rc)),
+      #000 calc(var(--_cap) - 0.5px),
+      transparent calc(var(--_cap) + 0.5px)
+    ),
+    conic-gradient(#000 calc(var(--_p) * 1turn), transparent 0),
+    radial-gradient(
+      circle closest-side,
+      transparent calc(var(--_rc) - var(--_w) / 2 - 0.5px),
+      #000 calc(var(--_rc) - var(--_w) / 2 + 0.5px),
+      #000 calc(var(--_rc) + var(--_w) / 2 - 0.5px),
+      transparent calc(var(--_rc) + var(--_w) / 2 + 0.5px)
+    );
+  /* Top to bottom: start cap, head cap, the swept sector cutting the band. */
+  mask-composite: add, add, intersect, add;
+}
+
+/* The gradient's kind and the caps are tokens too (style queries), so a theme or the tune page sets them like any other. */
+@container style(--progress-ring-gradient: linear) {
+  .arc:not(.sheen) {
+    background: linear-gradient(var(--progress-ring-angle, 135deg), var(--_from), var(--_via), var(--_to));
+  }
+}
+
+@container style(--progress-ring-gradient: solid) {
+  .arc:not(.sheen) {
+    background: var(--_to);
+  }
+}
+
+@container style(--progress-ring-cap: flat) {
+  .arc {
+    --_cap: 0px;
+  }
+
+  .headBand {
+    display: none;
+  }
+}
+
+/* A linear gradient is continuous across the seam, so the head needs no cap of its own. */
+@container style(--progress-ring-gradient: linear) {
+  .headBand {
+    display: none;
+  }
+}
+
+/* The head's own cap, over the tail as the ring closes: a round end in the head colour casting a tight shadow forward
+   along the ring (clipped to the band, so nothing falls outside it), so the overlap reads as one ribbon, not a seam. */
+.headBand {
+  position: absolute;
+  inset: 0;
+  opacity: clamp(0, (var(--_p) - 0.8) * 8, 1);
+  mask-image: radial-gradient(
+    circle closest-side,
+    transparent calc(var(--_rc) - var(--_w) / 2 - 0.5px),
+    #000 calc(var(--_rc) - var(--_w) / 2 + 0.5px),
+    #000 calc(var(--_rc) + var(--_w) / 2 - 0.5px),
+    transparent calc(var(--_rc) + var(--_w) / 2 + 0.5px)
+  );
+}
+
+.head {
+  position: absolute;
+  width: var(--_w);
+  height: var(--_w);
+  left: calc(50% + sin(var(--_p) * 1turn) * var(--_rc) - var(--_w) / 2);
+  top: calc(50% - cos(var(--_p) * 1turn) * var(--_rc) - var(--_w) / 2);
+  border-radius: 50%;
+  background: var(--_to);
+  /* Shrunk by its spread so it falls only forward: behind the cap it would draw a line across the tail. */
+  box-shadow: calc(cos(var(--_p) * 1turn) * var(--_w) * 0.22) calc(sin(var(--_p) * 1turn) * var(--_w) * 0.22) calc(var(--_w) * 0.4)
+    calc(var(--_w) * -0.18) var(--progress-ring-cap-shadow, rgb(0 0 0 / 0.5));
+}
+
+/* The lustre: the stroke shaded like a tube (dark at its edges, a light line along it) and lit from the top left.
+   Off at 0. Light and shade are fixed: soft-light over the theme's own colours, so the gradient keeps its hue. */
+.sheen {
+  --_lit: rgb(255 255 255 / 0.9);
+  --_unlit: rgb(255 255 255 / 0);
+  --_edge-in: rgb(0 0 0 / 0.55);
+  --_line: rgb(255 255 255 / 0.75);
+  --_body: rgb(255 255 255 / 0.1);
+  --_edge-out: rgb(0 0 0 / 0.5);
+  background:
+    radial-gradient(circle at 30% 18%, var(--_lit), var(--_unlit) 62%),
+    radial-gradient(
+      circle closest-side,
+      var(--_edge-in) calc(var(--_rc) - var(--_w) / 2),
+      var(--_line) calc(var(--_rc) - var(--_w) / 6),
+      var(--_body) calc(var(--_rc) + var(--_w) / 5),
+      var(--_edge-out) calc(var(--_rc) + var(--_w) / 2)
+    );
+  opacity: var(--progress-ring-sheen, 0);
+  mix-blend-mode: soft-light;
+}
+
+/* Failed: the arc drains to the track's ink and holds where it stopped. */
+.root[data-state="failed"] .arc:not(.sheen),
+.root[data-state="failed"] .head {
+  background: var(--progress-ring-failed, color-mix(in srgb, currentColor 40%, transparent));
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.value {
+  font-size: calc(var(--_s) * var(--progress-ring-value-scale, 0.25));
+  font-weight: var(--progress-ring-value-weight, 500);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  /* The figures sit optically centred: the % is small and raised, so it takes no width from them. */
+  padding-left: 0.32em;
+  color: var(--progress-ring-value-color, currentColor);
+}
+
+.unit {
+  display: inline-block;
+  width: 0.32em;
+  font-size: 0.36em;
+  vertical-align: 0.95em;
+  margin-left: 0.04em;
+  font-weight: 520;
+  color: var(--progress-ring-unit-color, color-mix(in srgb, currentColor 48%, transparent));
+}
+
+.icon {
+  width: calc(var(--_s) * 0.2);
+  height: calc(var(--_s) * 0.2);
+  color: var(--progress-ring-value-color, currentColor);
+}
+
+/* Positioned, so the words paint over the frost (a positioned layer paints over in-flow text). */
+.words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  max-width: 30ch;
+}
+
+.label {
+  font-size: var(--progress-ring-label-font-size, 15px);
+  font-weight: var(--progress-ring-label-font-weight, 520);
+  color: var(--progress-ring-label-color, color-mix(in srgb, currentColor 80%, transparent));
+}
+
+.note {
+  font-size: var(--progress-ring-note-font-size, 14px);
+  color: var(--progress-ring-note-color, color-mix(in srgb, currentColor 56%, transparent));
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .root[data-state="done"] {
+    --_progress-ring-grow: 1;
+    transition-property: --_progress-ring-fade;
+  }
+}
