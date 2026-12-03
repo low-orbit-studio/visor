@@ -148,20 +148,24 @@
 .track {
   --_trc: calc(var(--_rc) * var(--_progress-ring-grow));
   --_ttw: calc(var(--_tw) * var(--_progress-ring-grow));
+  /* Half a notch's gap at the centre line, plus the angle a round cap (half the track's width) takes up. */
+  --_cut: calc(var(--_notch) + atan2(calc(var(--_ttw) / 2), var(--_trc)));
   inset: calc(var(--_tf) * -1 - var(--_s) * (var(--_progress-ring-grow) - 1) / 2);
   background: var(--progress-ring-track, color-mix(in srgb, var(--text-primary, #111827) 12%, transparent));
   -webkit-backdrop-filter: blur(var(--progress-ring-track-blur, 0px)) saturate(var(--progress-ring-track-saturate, 1));
   backdrop-filter: blur(var(--progress-ring-track-blur, 0px)) saturate(var(--progress-ring-track-saturate, 1));
+  /* Top to bottom: the notch layers (round caps added over the notched conic, written on the track by the component),
+     cutting the band. */
   mask-image:
+    var(--_notches),
     radial-gradient(
       circle closest-side,
       transparent calc(var(--_trc) - var(--_ttw) / 2 - var(--_tf) / 2),
       #000 calc(var(--_trc) - var(--_ttw) / 2 + min(var(--_tf), var(--_ttw)) / 2),
       #000 calc(var(--_trc) + var(--_ttw) / 2 - min(var(--_tf), var(--_ttw)) / 2),
       transparent calc(var(--_trc) + var(--_ttw) / 2 + var(--_tf) / 2)
-    ),
-    var(--_notches);
-  mask-composite: intersect;
+    );
+  mask-composite: var(--_notch-ops, intersect);
 }
 
 .track::before {
@@ -317,27 +321,27 @@
   place-items: center;
 }
 
+/* Only the digits are in the flow, so they sit dead centre at one, two or three digits; the % hangs off their top right. */
 .value {
+  position: relative;
   font-size: calc(var(--_s) * var(--progress-ring-value-scale, 0.25));
   font-weight: var(--progress-ring-value-weight, var(--font-weight-medium, 500));
   letter-spacing: -0.03em;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
-  /* The figures sit optically centred: the % is small and raised, so it takes no width from them. */
-  --_offset: 0.32em;
-  padding-left: var(--_offset);
   color: var(--progress-ring-value-color, var(--text-primary, #111827));
 }
 
 .unit {
-  display: inline-block;
-  width: 0.32em;
+  position: absolute;
+  left: 100%;
+  top: 0.3em;
+  translate: 0.12em 0;
   font-size: 0.36em;
-  vertical-align: 0.95em;
-  --_nudge: 0.04em;
-  margin-left: var(--_nudge);
+  line-height: 1;
+  letter-spacing: 0;
   font-weight: var(--font-weight-medium, 500);
-  color: var(--progress-ring-unit-color, var(--text-tertiary, #9ca3af));
+  /* Secondary, not tertiary: small text, so it must reach 4.5:1 on the page. */
+  color: var(--progress-ring-unit-color, var(--text-secondary, #4b5563));
 }
 
 .icon {

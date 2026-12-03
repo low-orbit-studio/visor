@@ -560,10 +560,15 @@ export const FIXTURES: Record<string, Record<string, Fixture>> = {
     },
   },
   // VI-880: partway with two step notches and the label, a lustred two-colour conic look nearly closed, and failed.
+  // VI-881: 0, 7, 58 and 100, for the centred digits at one, two and three figures and the pill-ended segments.
   "progress-ring": {
     default: { export: "ProgressRing", props: `{ value: 42, label: "Loading Your Projects", showLabel: true, ticks: [0.25, 0.6] }` },
     lustre: { export: "ProgressRing", props: `{ value: 88, label: "Loading Your Projects", showLabel: true, colors: ["#7c3aed", "#db2777"], stroke: 9, trackWidth: 8, style: { "--progress-ring-sheen": 0.6 } }` },
     failed: { export: "ProgressRing", props: `{ value: 88, state: "failed", label: "Couldn't Load", showLabel: true, ticks: [0.25, 0.6] }` },
+    v0: { export: "ProgressRing", props: `{ value: 0, label: "Loading Your Projects", showLabel: true, ticks: [0.25, 0.6] }` },
+    v7: { export: "ProgressRing", props: `{ value: 7, label: "Loading Your Projects", showLabel: true, ticks: [0.25, 0.6] }` },
+    v58: { export: "ProgressRing", props: `{ value: 58, label: "Loading Your Projects", showLabel: true, ticks: [0.25, 0.6] }` },
+    v100: { export: "ProgressRing", props: `{ value: 100, label: "Loading Your Projects", showLabel: true, ticks: [0.25, 0.6] }` },
   },
   // VI-766: hours by bucket with a hatched and an alert part, money in thin with stripes, and empty.
   "proportion-bar": {

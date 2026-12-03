@@ -53,11 +53,37 @@ const JUMP = 0.02
 
 const px = (n: number | undefined) => (n === undefined ? undefined : `${n}px`)
 
-/** The track's notch mask: solid, with a gap of 2 x --progress-ring-notch (an angle) centred on each tick. Each gap closes
- * with a hard stop (`#000 0`), or the track would fade back in across the whole span to the next notch. */
+/** The track's notch mask, top layer first: a round cap at each segment end, over a solid conic cut with a gap of
+ * 2 x --_cut centred on each tick. --_cut is the notch plus a cap's own angle, so each cap's centre sits on the cut and its
+ * round end stops a notch short of the tick: the segments are pills and the gap stays 2 x --progress-ring-notch. Each gap
+ * closes with a hard stop (`#000 0`), or the track would fade back in across the whole span to the next notch. */
 export const notches = (ticks: number[]) => {
-  const gaps = [...ticks].sort((a, b) => a - b).map((t) => `#000 calc(${t}turn - var(--_notch)), transparent 0 calc(${t}turn + var(--_notch)), #000 0`)
-  return `conic-gradient(${gaps.join(", ")}, #000 0)`
+  const sorted = [...ticks].sort((a, b) => a - b)
+  const cap = (a: string) =>
+    `radial-gradient(circle at calc(50% + sin(${a}) * var(--_trc)) calc(50% - cos(${a}) * var(--_trc)), #000 calc(var(--_ttw) / 2 - var(--_tf) / 2), transparent calc(var(--_ttw) / 2 + var(--_tf) / 2))`
+  const caps = sorted.flatMap((t) => [cap(`calc(${t}turn - var(--_cut))`), cap(`calc(${t}turn + var(--_cut))`)])
+  const gaps = sorted.map((t) => `#000 calc(${t}turn - var(--_cut)), transparent 0 calc(${t}turn + var(--_cut)), #000 0`)
+  return [...caps, `conic-gradient(${gaps.join(", ")}, #000 0)`].join(", ")
+}
+
+/** How each notch layer composites (top first, as `notches` lists them): the caps add, the conic cuts the band. */
+const notchOps = (ticks: number[]) => [...ticks.map(() => "add, add"), "intersect"].join(", ")
+
+let ruler: CanvasRenderingContext2D | null | undefined
+
+/**
+ * Centre the digits by their ink, not their advance box: a "1" sits off centre in its cell (side bearings), and the
+ * trailing letter-spacing pads the right. Measures the string in the element's own font and nudges it by the difference.
+ */
+const centreInk = (el: HTMLElement | null) => {
+  ruler ??= typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d")
+  const text = el?.firstChild?.textContent
+  if (!el || !ruler?.measureText || !text) return
+  const cs = getComputedStyle(el)
+  ruler.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+  ruler.letterSpacing = cs.letterSpacing
+  const m = ruler.measureText(text)
+  el.style.translate = `${(m.width - m.actualBoundingBoxRight + m.actualBoundingBoxLeft) / 2}px 0`
 }
 
 const readMs = (el: Element | null) => {
@@ -130,11 +156,17 @@ const ProgressRing = React.forwardRef<HTMLDivElement, ProgressRingProps>(functio
   const root = React.useRef<HTMLDivElement>(null)
   React.useImperativeHandle(ref, () => root.current!)
   const p = useDrawn(state === "done" ? 1 : Math.min(100, Math.max(0, value)) / 100, root, jumpDuration, easing)
+  const digits = React.useRef<HTMLSpanElement>(null)
+  const shown = Math.floor(p * 100 + 1e-9)
+  React.useLayoutEffect(() => {
+    centreInk(digits.current)
+    // Again once a web font has loaded, or the first measure was in the fallback font.
+    document.fonts?.ready.then(() => centreInk(digits.current))
+  }, [shown, state, showValue])
   const [from, via, to] = colors?.length ? [colors[0], colors[Math.floor((colors.length - 1) / 2)], colors[colors.length - 1]] : []
   const vars = Object.fromEntries(
     Object.entries({
       "--_p": String(p),
-      "--_notches": ticks?.length ? notches(ticks) : undefined,
       "--progress-ring-size": px(size),
       "--progress-ring-stroke": px(stroke),
       "--progress-ring-track-width": px(trackWidth),
@@ -174,7 +206,12 @@ const ProgressRing = React.forwardRef<HTMLDivElement, ProgressRingProps>(functio
         <span className={styles.frost} aria-hidden="true" />
         <span className={styles.frost} aria-hidden="true" />
         <span className={styles.frost} aria-hidden="true" />
-        <span className={styles.track} aria-hidden="true" />
+        <span
+          className={styles.track}
+          aria-hidden="true"
+          // On the track, not the root: the caps read the track's own grown radius and width.
+          style={ticks?.length ? ({ "--_notches": notches(ticks), "--_notch-ops": notchOps(ticks) } as React.CSSProperties) : undefined}
+        />
         <span className={styles.arcBlur} aria-hidden="true">
           <span className={styles.arc} />
           <span className={styles.headBand}>
@@ -186,8 +223,9 @@ const ProgressRing = React.forwardRef<HTMLDivElement, ProgressRingProps>(functio
           {state === "failed" ? (
             <WarningCircle weight="bold" className={styles.icon} />
           ) : showValue ? (
-            <span className={styles.value}>
-              {Math.floor(p * 100 + 1e-9)}
+            <span ref={digits} className={styles.value}>
+              {shown}
+              {/* Out of the flow, so only the digits are centred. */}
               <span className={styles.unit}>%</span>
             </span>
           ) : null}
