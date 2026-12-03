@@ -324,7 +324,8 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
   /* The figures sit optically centred: the % is small and raised, so it takes no width from them. */
-  padding-left: 0.32em;
+  --_offset: 0.32em;
+  padding-left: var(--_offset);
   color: var(--progress-ring-value-color, currentColor);
 }
 
@@ -333,7 +334,8 @@
   width: 0.32em;
   font-size: 0.36em;
   vertical-align: 0.95em;
-  margin-left: 0.04em;
+  --_nudge: 0.04em;
+  margin-left: var(--_nudge);
   font-weight: 520;
   color: var(--progress-ring-unit-color, color-mix(in srgb, currentColor 48%, transparent));
 }
@@ -350,7 +352,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--spacing-1, 0.25rem) * 1.5);
   text-align: center;
   max-width: 30ch;
 }
