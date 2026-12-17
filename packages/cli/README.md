@@ -94,7 +94,23 @@ npx visor check design ./src --errors-only
 
 # Advisory mode — report without failing CI
 npx visor check design ./src --no-fail
+
+# Only findings on lines this branch added
+npx visor check design ./src --changed-since origin/main
 ```
+
+### What is not reported
+
+- Anything inside a comment.
+- A size inside a token name, such as `var(--profile-6px)`. A raw size on the same line is still reported, and so is the value in `--card-width: 320px`.
+- A color in a `var()` fallback, such as `var(--border-default, #e5e7eb)`.
+- A font name inside another word, such as "Inter" in `onInteractOutside`.
+
+### Only added lines (--changed-since)
+
+`--changed-since <ref>` reports only findings on lines added since the merge base of `<ref>` and `HEAD`. Committed, uncommitted and untracked work all count; files git ignores do not. `filesScanned` counts the files with added lines, and the output says the scan was limited. A rule that reports on one line for a whole file, such as `missing-dark-mode-block` on line 1, is reported only when that line was added. `kit-taxonomy-missing` is about the project, so it is always reported.
+
+If git can't answer (not a repository, unknown ref, no shared history in a shallow clone), the command prints the reason and exits `1`, even with `--no-fail`. In CI, fetch enough history for the merge base.
 
 ### Output schema (--json)
 
@@ -120,12 +136,14 @@ npx visor check design ./src --no-fail
 }
 ```
 
+With `--changed-since` the report also has `"changedSince": { "ref": "origin/main", "mergeBase": "<commit>" }`. If git can't answer, it is `{ "success": false, "error": "<reason>" }`.
+
 ### Exit codes
 
 | Code | Meaning |
 |------|---------|
 | `0` | No violations (or `--no-fail` mode) |
-| `1` | One or more error-severity findings |
+| `1` | One or more error-severity findings, or `--changed-since` could not be resolved (even with `--no-fail`) |
 
 ### Rules
 

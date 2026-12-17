@@ -15,10 +15,12 @@
  *     missing-visor-base-layer
  */
 
-import { readFileSync, readdirSync, statSync, existsSync } from "fs"
+import { readFileSync, readdirSync, realpathSync, statSync, existsSync } from "fs"
 import { resolve, extname, join, basename, dirname } from "path"
 
 import { NATIVE_TO_VISOR, INPUT_TYPE_MAP } from "./native-map.js"
+import { blankCodeComments, blankCssComments, blankCustomPropertyNames, blankVarFallbacks } from "./blank.js"
+import type { AddedLines } from "./added-lines.js"
 import { parseJsx } from "./jsx-ast.js"
 import { walk } from "./jsx-scan.js"
 import { resolveTaxonomy } from "./taxonomy.js"
@@ -66,6 +68,8 @@ export interface DesignCheckResult {
     warningCount: number
     filesScanned: number
   }
+  /** Present only when the scan was limited to added lines (`--changed-since`). */
+  changedSince?: { ref: string; mergeBase: string }
   composition: CompositionScope
 }
 
@@ -73,7 +77,8 @@ export interface RuleResult {
   findings: DesignFinding[]
 }
 
-export type RuleFn = (source: string, filePath: string) => DesignFinding[]
+/** `source` has its comments blanked; `raw` is the file as written (VI-884). */
+export type RuleFn = (source: string, filePath: string, raw: string) => DesignFinding[]
 
 // ─── Visorrc helpers ──────────────────────────────────────────────────────────
 
@@ -98,7 +103,7 @@ export function loadVisorRc(dir: string): VisorRc {
 
 const CODE_EXTS = new Set([".tsx", ".jsx", ".ts", ".js"])
 const STYLE_EXTS = new Set([".css", ".module.css"])
-const ALL_EXTS = new Set([...CODE_EXTS, ...STYLE_EXTS])
+export const ALL_EXTS = new Set([...CODE_EXTS, ...STYLE_EXTS])
 
 export function collectFiles(pathArg: string): string[] {
   const abs = resolve(pathArg)
@@ -189,12 +194,13 @@ function ruleTier1TokenDirectUsage(source: string, filePath: string): DesignFind
 /**
  * error: hardcoded-hex
  * Catches raw hex color literals in TSX/JSX/CSS that bypass the token system.
+ * A `var()` fallback is not one: docs/token-rules.md asks for it (VI-884).
  */
 function ruleHardcodedHex(source: string, filePath: string): DesignFinding[] {
   const found: DesignFinding[] = []
   // Match 3, 4, 6, or 8-digit hex colors — #rgb, #rrggbb, #rrggbbaa
   const HEX_RE = /#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6,8})\b/g
-  const src = lines(source)
+  const src = lines(blankVarFallbacks(source))
   for (let i = 0; i < src.length; i++) {
     const l = src[i]
     // Skip comment lines
@@ -308,9 +314,12 @@ function ruleHardcodedPx(source: string, filePath: string): DesignFinding[] {
     // normalized matcher now covers. A strict superset — nothing stops firing.
     const legacy = LEGACY_PX_CONTEXT_RE.test(l)
     if (!legacy && !hasSizingProp(l)) continue
+    // The context above reads the whole line, so `--card-width: 320px` still
+    // counts. The values must not come from a name such as `--gap-6px` (VI-884).
+    const values = blankCustomPropertyNames(l)
     let m: RegExpExecArray | null
     PX_RE.lastIndex = 0
-    while ((m = PX_RE.exec(l)) !== null) {
+    while ((m = PX_RE.exec(values)) !== null) {
       const full = m[0]
       if (PX_WHITELIST.has(full)) continue
       found.push(legacy
@@ -518,15 +527,17 @@ function isOwnedKitSource(filePath: string, kit: KitTaxonomy): boolean {
  * CSS files must contain a @media (prefers-color-scheme: dark) or [data-theme="dark"] block.
  * Borealis rule: dark + light from the start, no exceptions.
  */
-function ruleMissingDarkModeBlock(source: string, filePath: string): DesignFinding[] {
+function ruleMissingDarkModeBlock(source: string, filePath: string, raw: string): DesignFinding[] {
   const ext = extname(filePath)
   if (!STYLE_EXTS.has(ext)) return []
   // Skip trivial/empty files
   if (source.trim().length < 20) return []
 
-  const hasDarkMediaQuery = /@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)/.test(source)
-  const hasDarkAttribute = /\[data-theme\s*=\s*["']?dark["']?\]/.test(source)
-  const hasDarkClass = /\.dark\b/.test(source)
+  // Read from `raw`: a comment that names the dark block has always satisfied
+  // this rule, and VI-884 only removes findings.
+  const hasDarkMediaQuery = /@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)/.test(raw)
+  const hasDarkAttribute = /\[data-theme\s*=\s*["']?dark["']?\]/.test(raw)
+  const hasDarkClass = /\.dark\b/.test(raw)
 
   if (!hasDarkMediaQuery && !hasDarkAttribute && !hasDarkClass) {
     return [finding(
@@ -544,15 +555,15 @@ function ruleMissingDarkModeBlock(source: string, filePath: string): DesignFindi
  * error: missing-hover-transition
  * CSS files with :hover selectors must include a transition property somewhere in the file.
  */
-function ruleMissingHoverTransition(source: string, filePath: string): DesignFinding[] {
+function ruleMissingHoverTransition(source: string, filePath: string, raw: string): DesignFinding[] {
   const ext = extname(filePath)
   if (!STYLE_EXTS.has(ext)) return []
 
   const hasHover = /:hover/.test(source)
   if (!hasHover) return []
 
-  // Look for transition in the same file
-  const hasTransition = /\btransition\b/.test(source)
+  // Look for transition in the same file (`raw` for the same reason as above)
+  const hasTransition = /\btransition\b/.test(raw)
   if (!hasTransition) {
     const hoverLine = source.split("\n").findIndex(l => /:hover/.test(l))
     return [finding(
@@ -675,7 +686,12 @@ function ruleMissingAriaPressed(source: string, filePath: string): DesignFinding
  * warn: banned-fonts
  * Inter, Roboto, Arial, system-ui are not Borealis fonts.
  */
-const BANNED_FONT_LIST = ["Inter", "Roboto", "Arial", "system-ui", "'Arial'", '"Arial"', "'Roboto'", '"Roboto"', "'Inter'", '"Inter"']
+const BANNED_FONT_LIST = ["Inter", "Roboto", "Arial", "system-ui"].map(name => ({
+  name,
+  // Whole words only, so not `onInteractOutside`. `-` and `_` end a word, which
+  // keeps `Inter-Bold.woff2` and next/font's `Roboto_Mono`.
+  re: new RegExp(`(?<![A-Za-z0-9])${name}(?![A-Za-z0-9])`),
+}))
 
 function ruleBannedFonts(source: string, filePath: string): DesignFinding[] {
   const found: DesignFinding[] = []
@@ -684,12 +700,12 @@ function ruleBannedFonts(source: string, filePath: string): DesignFinding[] {
     const l = src[i]
     if (l.trim().startsWith("//") || l.trim().startsWith("*")) continue
     for (const font of BANNED_FONT_LIST) {
-      if (l.includes(font)) {
+      if (font.re.test(l)) {
         found.push(finding(
           filePath, i + 1,
           "banned-fonts",
           "warn",
-          `Banned font "${font}" detected. Borealis projects use Satoshi (or the project's designated typeface).`,
+          `Banned font "${font.name}" detected. Borealis projects use Satoshi (or the project's designated typeface).`,
           "Remove this font reference and use the Borealis font stack via var(--font-sans)."
         ))
         break
@@ -705,7 +721,7 @@ function ruleBannedFonts(source: string, filePath: string): DesignFinding[] {
  */
 function rulePurpleGradientOnWhite(source: string, filePath: string): DesignFinding[] {
   const found: DesignFinding[] = []
-  const src = lines(source)
+  const src = lines(blankVarFallbacks(source))
   const PURPLE_RE = /gradient.*?(?:purple|violet|#[89abcde][0-9a-f]|#[6-9][0-9a-f]{5})/i
   for (let i = 0; i < src.length; i++) {
     const l = src[i]
@@ -728,7 +744,7 @@ function rulePurpleGradientOnWhite(source: string, filePath: string): DesignFind
  */
 function rulePureBlackUntinted(source: string, filePath: string): DesignFinding[] {
   const found: DesignFinding[] = []
-  const src = lines(source)
+  const src = lines(blankVarFallbacks(source))
   for (let i = 0; i < src.length; i++) {
     const l = src[i]
     if (l.trim().startsWith("//") || l.trim().startsWith("*")) continue
@@ -1111,6 +1127,8 @@ export interface DesignCheckOptions {
    * taxonomy fails closed rather than reporting an unasserted green.
    */
   composition?: boolean
+  /** Report only findings on these lines (`--changed-since`). */
+  addedLines?: AddedLines
   /** Injected for tests; defaults to `process.env`. */
   env?: Record<string, string | undefined>
 }
@@ -1136,8 +1154,9 @@ export function scanDesign(
   pathArg: string,
   options: DesignCheckOptions = {}
 ): DesignCheckResult {
-  const files = collectFiles(pathArg)
-  const { disabledRules = [], errorsOnly = false } = options
+  const { disabledRules = [], errorsOnly = false, addedLines } = options
+  const addedIn = (file: string) => addedLines?.files.get(realpathSync.native(file))
+  const files = collectFiles(pathArg).filter(f => !addedLines || addedIn(f))
 
   // VI-616: project-level state is memoised across files within one scan.
   resetBaseLayerCache()
@@ -1168,16 +1187,24 @@ export function scanDesign(
 
   try {
     for (const file of files) {
-      let source: string
+      let raw: string
       try {
-        source = readFileSync(file, "utf-8")
+        raw = readFileSync(file, "utf-8")
       } catch {
         continue
       }
+      const source = STYLE_EXTS.has(extname(file)) ? blankCssComments(raw) : blankCodeComments(raw)
+      const added = addedIn(file)
 
       for (const rule of activeRules) {
-        const ruleFindings = rule.fn(source, file)
+        const ruleFindings = rule.fn(source, file, raw)
         for (const f of ruleFindings) {
+          if (added && !added.has(f.line)) {
+            // This rule reports once per project. A dropped finding must not
+            // use that up, or a later file's added line goes unreported.
+            if (f.rule === "missing-visor-base-layer") baseLayerReported.delete(findProjectRoot(file) ?? "")
+            continue
+          }
           // A rule may emit mixed severities (hardcoded-px does, per D5), so
           // --errors-only filters findings as well as rules.
           if (errorsOnly && f.severity !== "error") continue
@@ -1211,6 +1238,7 @@ export function scanDesign(
       warningCount: warnings.length,
       filesScanned: files.length,
     },
+    ...(addedLines ? { changedSince: { ref: addedLines.ref, mergeBase: addedLines.mergeBase } } : {}),
     composition: {
       scope: COMPOSITION_SCOPE.scope,
       asserts: COMPOSITION_SCOPE.asserts,
