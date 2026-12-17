@@ -10,6 +10,7 @@ import {
   PhotoDropUploadDemo,
   PhotoDropStatesDemo,
   PhotoDropFileDemo,
+  PhotoDropFilePreviewDemo,
   PhotoDropSizesDemo,
 } from '@/components/ui/photo-drop-demos';
 import { FiveLooks } from '@/components/looks/five-looks';
@@ -59,6 +60,17 @@ With `file`, the tile holds an icon instead of a photo, `src` is the file's name
   code={"<PhotoDrop\n  id=\"insurance\"\n  src={name}\n  file={{\n    icon: <FilePdf weight=\"light\" />,\n    accept: 'application/pdf',\n    onFile: (f) => setName(f.name),\n    onClear: () => setName(''),\n  }}\n/>"}
 >
   <PhotoDropFileDemo />
+</ComponentPreview>
+
+### File With a Preview
+
+For a photo asked for as a file, pass `file.preview`, the picked photo's own URL. Once a file is picked, the tile draws that picture in place of the icon; the name, the hint and Remove stay the same.
+
+<ComponentPreview
+  title="File With a Preview"
+  code={"<PhotoDrop\n  id=\"promo\"\n  src={name}\n  alt=\"Promo photo\"\n  file={{\n    icon: <FileImage weight=\"light\" />,\n    preview: url,\n    accept: 'image/*',\n    onFile: (f) => { setName(f.name); setUrl(URL.createObjectURL(f)) },\n    onClear: () => { setName(''); setUrl('') },\n  }}\n/>"}
+>
+  <PhotoDropFilePreviewDemo />
 </ComponentPreview>
 
 ## Sizes

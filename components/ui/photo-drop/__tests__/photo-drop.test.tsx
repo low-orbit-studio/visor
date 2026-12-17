@@ -206,6 +206,24 @@ describe("PhotoDrop states (A1)", () => {
   })
 })
 
+it("file mode draws the preview in place of the icon", () => {
+  const { container, rerender } = render(
+    <Tile src="promo.jpg" alt="Promo photo" file={fileMode({ preview: PHOTO })} />
+  )
+  expect(screen.getByRole("img", { name: "Promo photo" })).toHaveAttribute("src", PHOTO)
+  expect(screen.queryByTestId("file-icon")).toBeNull()
+  expect(screen.getByText("promo.jpg")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument()
+  // Nothing picked yet: the icon, not the preview.
+  rerender(<Tile src="" file={fileMode({ preview: PHOTO })} />)
+  expect(container.querySelector("img")).toBeNull()
+  expect(screen.getByTestId("file-icon")).toBeInTheDocument()
+  // No preview: the icon as before.
+  rerender(<Tile src="promo.jpg" file={fileMode()} />)
+  expect(container.querySelector("img")).toBeNull()
+  expect(screen.getByTestId("file-icon")).toBeInTheDocument()
+})
+
 describe("PhotoDrop size (A2)", () => {
   it("size is a prop: the zone, the viewBox and the edge follow it", () => {
     const { container } = render(<Tile size={96} />)

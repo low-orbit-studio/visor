@@ -40,8 +40,8 @@ props:
     default: "220"
     description: Side of the tile, in px. 128 in file mode.
   - name: file
-    type: "{ icon: ReactNode; accept?: string; onFile: (file: File) => void; onClear: () => void }"
-    description: File mode. The tile shows the icon, the name sits beside it, and Remove calls onClear.
+    type: "{ icon: ReactNode; preview?: string; accept?: string; onFile: (file: File) => void; onClear: () => void }"
+    description: File mode. The tile shows the icon (or, once a file is picked, the preview picture), the name sits beside it, and Remove calls onClear.
   - name: progress
     type: number | "indeterminate"
     description: Uploading, 0 to 1, drawn as a ring along the edge; "indeterminate" sweeps an arc.
