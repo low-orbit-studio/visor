@@ -93,7 +93,7 @@ describe("VI-680 hairlines switch — theme field", () => {
     const schema = JSON.parse(readFileSync(join(__dirname, "..", "visor-theme.schema.json"), "utf-8"));
     expect(schema.properties.hairlines.enum).toEqual(["on", "off"]);
     expect(schema.properties.components.properties.hairline).toBeDefined();
-    const docsSchema = JSON.parse(readFileSync(join(process.cwd(), "docs", "visor-theme.schema.json"), "utf-8"));
+    const docsSchema = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "..", "docs", "visor-theme.schema.json"), "utf-8"));
     expect(docsSchema).toEqual(schema);
   });
 });
