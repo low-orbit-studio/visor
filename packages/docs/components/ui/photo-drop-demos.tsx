@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { FilePdf } from '@phosphor-icons/react';
+import { FileImage, FilePdf } from '@phosphor-icons/react';
 import { PhotoDrop } from '../../../../components/ui/photo-drop/photo-drop';
 
 /** The docs' own picture, so the docs ship no extra image files. Pick your own to see it fill. */
@@ -102,6 +102,25 @@ export function PhotoDropFileDemo() {
         accept: 'application/pdf',
         onFile: (f) => setName(f.name),
         onClear: () => setName(''),
+      }}
+    />
+  );
+}
+
+/** A photo asked for as a file: the tile shows the picked picture in place of the icon. */
+export function PhotoDropFilePreviewDemo() {
+  const [picked, setPicked] = React.useState({ name: 'astronaut.png', preview: DEMO_PHOTO });
+  return (
+    <PhotoDrop
+      id="demo-file-preview"
+      src={picked.name}
+      alt="Promo photo"
+      file={{
+        icon: <FileImage weight="light" />,
+        preview: picked.preview,
+        accept: 'image/*',
+        onFile: (f) => setPicked({ name: f.name, preview: URL.createObjectURL(f) }),
+        onClear: () => setPicked({ name: '', preview: '' }),
       }}
     />
   );

@@ -36,6 +36,8 @@ const FILE_SIZE = 128
 export interface PhotoDropFile {
   /** The icon the tile shows. */
   icon: React.ReactNode
+  /** A picture of the picked file (a photo's own URL), drawn in the tile in place of the icon. */
+  preview?: string
   /** The input's `accept`. */
   accept?: string
   /** Called with the picked file. */
@@ -199,7 +201,9 @@ export const PhotoDrop = React.forwardRef<HTMLDivElement, PhotoDropProps>(functi
             }
           : {})}
       >
-        {file ? (
+        {file?.preview && src ? (
+          <img src={file.preview} alt={alt ?? ""} className={styles.photo} />
+        ) : file ? (
           <span className={styles.icon} aria-hidden="true">
             {file.icon}
           </span>
