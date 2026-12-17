@@ -165,7 +165,7 @@ describe("VI-796 motion values", () => {
     for (const key of ["easing-out", "duration-enter", "duration-exit", "duration-page", "duration-stagger", "duration-enter-delay"]) {
       expect(schema.properties.motion.properties[key]).toBeDefined();
     }
-    const docsSchema = JSON.parse(readFileSync(join(process.cwd(), "docs", "visor-theme.schema.json"), "utf-8"));
+    const docsSchema = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "..", "docs", "visor-theme.schema.json"), "utf-8"));
     expect(docsSchema).toEqual(schema);
   });
 });
