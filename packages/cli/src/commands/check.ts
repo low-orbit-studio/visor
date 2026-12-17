@@ -8,6 +8,7 @@ import { scanDesign, loadVisorRc, compositionScopeNotice, COMPOSITION_SCOPE } fr
 import { addedLinesSince } from "../check/added-lines.js"
 import type { AddedLines } from "../check/added-lines.js"
 import { checkThemeModeFile } from "../check/theme-mode.js"
+import type { SkippedEntry } from "../check/collect-files.js"
 import { logger } from "../utils/logger.js"
 import pc from "picocolors"
 
@@ -148,11 +149,34 @@ function printCompositionScope(): void {
   logger.blank()
 }
 
+/**
+ * VI-886: a path that can't be read is a failure, even with --no-fail. A scan
+ * of 0 files reported as green is a false all clear.
+ */
+function failUnreadable(pathArg: string, err: unknown, useJson: boolean | undefined): void {
+  const message = `Cannot scan ${pathArg}: ${err instanceof Error ? err.message : String(err)}`
+  if (useJson) console.log(JSON.stringify({ success: false, error: message }, null, 2))
+  else logger.error(message)
+  process.exit(1)
+}
+
+/** VI-886: name every entry that could not be read, so a green never hides one. */
+function printSkipped(skipped: SkippedEntry[]): void {
+  if (skipped.length === 0) return
+  logger.warn(`Skipped ${skipped.length} entr${skipped.length === 1 ? "y" : "ies"} that could not be read:`)
+  for (const s of skipped) logger.item(`  ${s.path} (${s.reason})`)
+}
+
 async function checkDiffCommand(
   pathArg: string,
   options: { failOnHits?: boolean; json?: boolean }
 ) {
-  const result = await scanJsx(pathArg)
+  let result
+  try {
+    result = await scanJsx(pathArg)
+  } catch (err) {
+    return failUnreadable(pathArg, err, options.json)
+  }
 
   if (options.json) {
     // `process.exit()` truncates a large payload on a pipe — set the code and
@@ -161,6 +185,8 @@ async function checkDiffCommand(
     if (options.failOnHits && result.summary.hits > 0) process.exitCode = 1
     return
   }
+
+  printSkipped(result.skipped)
 
   if (result.summary.hits === 0) {
     logger.success(`No native HTML primitives found — ${result.summary.scanned} file(s) scanned.`)
@@ -199,12 +225,17 @@ function checkDesignCommand(
 ): void {
   const absPath = resolve(pathArg)
 
-  // Load per-project .visorrc.json rule toggles from the scanned directory
-  const rcDir = statSync(absPath).isDirectory() ? absPath : dirname(absPath)
-  const rc = loadVisorRc(rcDir)
-
   // Determine output format: --json or --format json → JSON; otherwise human
   const useJson = options.json || options.format === "json"
+
+  // Load per-project .visorrc.json rule toggles from the scanned directory
+  let rcDir: string
+  try {
+    rcDir = statSync(absPath).isDirectory() ? absPath : dirname(absPath)
+  } catch (err) {
+    return failUnreadable(pathArg, err, useJson)
+  }
+  const rc = loadVisorRc(rcDir)
 
   // When git can't answer, stop here, even with --no-fail: a full scan or an
   // empty green would both be wrong.
@@ -221,14 +252,19 @@ function checkDesignCommand(
     }
   }
 
-  const result = scanDesign(absPath, {
-    disabledRules: rc.disabledRules ?? [],
-    errorsOnly: options.errorsOnly ?? false,
-    taxonomyPath: options.taxonomy,
-    visorrcTaxonomyPath: rc.taxonomy,
-    composition: options.composition ?? false,
-    addedLines,
-  })
+  let result
+  try {
+    result = scanDesign(absPath, {
+      disabledRules: rc.disabledRules ?? [],
+      errorsOnly: options.errorsOnly ?? false,
+      taxonomyPath: options.taxonomy,
+      visorrcTaxonomyPath: rc.taxonomy,
+      composition: options.composition ?? false,
+      addedLines,
+    })
+  } catch (err) {
+    return failUnreadable(pathArg, err, useJson)
+  }
 
   // `--no-fail` is advisory mode: findings still print, only the exit code is
   // suppressed. See DesignCheckCommandOptions for the Commander mapping.
@@ -244,6 +280,7 @@ function checkDesignCommand(
 
   // Human output
   const { errors, warnings, summary, composition, changedSince } = result
+  printSkipped(result.skipped)
   const limit = changedSince
     ? ` on lines added since ${changedSince.ref} (merge base ${changedSince.mergeBase.slice(0, 8)})`
     : ""

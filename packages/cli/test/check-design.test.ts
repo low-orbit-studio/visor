@@ -419,23 +419,22 @@ describe("scanDesign options", () => {
 
 describe("collectFiles", () => {
   it("collects tsx files from a directory", () => {
-    const files = collectFiles(join(FIXTURES, "clean"))
+    const { files } = collectFiles(join(FIXTURES, "clean"))
     expect(files.some(f => f.endsWith(".tsx"))).toBe(true)
   })
 
   it("collects css files from a directory", () => {
-    const files = collectFiles(join(FIXTURES, "clean"))
+    const { files } = collectFiles(join(FIXTURES, "clean"))
     expect(files.some(f => f.endsWith(".css"))).toBe(true)
   })
 
-  it("returns empty array for non-existent path", () => {
-    const files = collectFiles("/nonexistent/path/xyz")
-    expect(files).toHaveLength(0)
+  it("throws for a non-existent path (VI-886)", () => {
+    expect(() => collectFiles("/nonexistent/path/xyz")).toThrow(/ENOENT/)
   })
 
   it("returns single file when given a file path", () => {
     const file = join(FIXTURES, "clean/component.tsx")
-    const files = collectFiles(file)
+    const { files } = collectFiles(file)
     expect(files).toHaveLength(1)
     expect(files[0]).toBe(file)
   })
@@ -445,7 +444,7 @@ describe("collectFiles", () => {
     mkdirSync(join(tmpDir, "node_modules"), { recursive: true })
     writeFileSync(join(tmpDir, "node_modules", "bad.tsx"), `const x = "#ff0000"`)
     writeFileSync(join(tmpDir, "good.tsx"), `export default function Good() { return null }`)
-    const files = collectFiles(tmpDir)
+    const { files } = collectFiles(tmpDir)
     rmSync(tmpDir, { recursive: true })
     expect(files.some(f => f.includes("node_modules"))).toBe(false)
     expect(files.some(f => f.endsWith("good.tsx"))).toBe(true)

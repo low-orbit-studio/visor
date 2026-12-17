@@ -112,6 +112,13 @@ npx visor check design ./src --changed-since origin/main
 
 If git can't answer (not a repository, unknown ref, no shared history in a shallow clone), the command prints the reason and exits `1`, even with `--no-fail`. In CI, fetch enough history for the merge base.
 
+### Files it could not read
+
+`check design` and `check diff` never report all clear on files they could not read.
+
+- If the path you give doesn't exist or can't be read, the command prints the reason and exits `1`, even with `--no-fail`. With `--json` the report is `{ "success": false, "error": "<reason>" }`.
+- If an entry inside the folder can't be read (a broken or looping symlink, a folder without read permission), it is skipped, the rest is still scanned, and a warning names each skipped path. With `--json` the report has a `skipped` list of `{ "path", "reason" }`, empty when nothing was skipped. Skipped entries don't change the exit code.
+
 ### Output schema (--json)
 
 ```json
@@ -132,7 +139,8 @@ If git can't answer (not a repository, unknown ref, no shared history in a shall
     "errorCount": 1,
     "warningCount": 0,
     "filesScanned": 14
-  }
+  },
+  "skipped": []
 }
 ```
 
@@ -143,7 +151,7 @@ With `--changed-since` the report also has `"changedSince": { "ref": "origin/mai
 | Code | Meaning |
 |------|---------|
 | `0` | No violations (or `--no-fail` mode) |
-| `1` | One or more error-severity findings, or `--changed-since` could not be resolved (even with `--no-fail`) |
+| `1` | One or more error-severity findings, `--changed-since` could not be resolved, or the path could not be read (both even with `--no-fail`) |
 
 ### Rules
 

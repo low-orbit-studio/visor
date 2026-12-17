@@ -22,6 +22,8 @@ import { NATIVE_TO_VISOR, INPUT_TYPE_MAP } from "./native-map.js"
 import { blankCodeComments, blankCssComments, blankCustomPropertyNames, blankVarFallbacks } from "./blank.js"
 import type { AddedLines } from "./added-lines.js"
 import { parseJsx } from "./jsx-ast.js"
+import { collectFiles as collectAll } from "./collect-files.js"
+import type { CollectedFiles, SkippedEntry } from "./collect-files.js"
 import { walk } from "./jsx-scan.js"
 import { resolveTaxonomy } from "./taxonomy.js"
 import type { KitTaxonomy, TaxonomySource } from "./taxonomy.js"
@@ -70,6 +72,8 @@ export interface DesignCheckResult {
   }
   /** Present only when the scan was limited to added lines (`--changed-since`). */
   changedSince?: { ref: string; mergeBase: string }
+  /** Entries under the scanned folder that could not be read (VI-886). Empty when none. */
+  skipped: SkippedEntry[]
   composition: CompositionScope
 }
 
@@ -105,29 +109,10 @@ const CODE_EXTS = new Set([".tsx", ".jsx", ".ts", ".js"])
 const STYLE_EXTS = new Set([".css", ".module.css"])
 export const ALL_EXTS = new Set([...CODE_EXTS, ...STYLE_EXTS])
 
-export function collectFiles(pathArg: string): string[] {
-  const abs = resolve(pathArg)
-  try {
-    const s = statSync(abs)
-    if (s.isDirectory()) {
-      const files: string[] = []
-      function recurse(dir: string) {
-        for (const entry of readdirSync(dir)) {
-          if (entry.startsWith(".") || entry === "node_modules" || entry === "dist") continue
-          const full = join(dir, entry)
-          const es = statSync(full)
-          if (es.isDirectory()) recurse(full)
-          else if (ALL_EXTS.has(extname(full))) files.push(full)
-        }
-      }
-      recurse(abs)
-      return files
-    }
-    if (ALL_EXTS.has(extname(abs))) return [abs]
-  } catch {
-    // fall through
-  }
-  return []
+const SKIP_DIRS = new Set(["node_modules", "dist"])
+
+export function collectFiles(pathArg: string): CollectedFiles {
+  return collectAll(pathArg, ALL_EXTS, SKIP_DIRS)
 }
 
 // ─── Utility helpers ──────────────────────────────────────────────────────────
@@ -1156,7 +1141,9 @@ export function scanDesign(
 ): DesignCheckResult {
   const { disabledRules = [], errorsOnly = false, addedLines } = options
   const addedIn = (file: string) => addedLines?.files.get(realpathSync.native(file))
-  const files = collectFiles(pathArg).filter(f => !addedLines || addedIn(f))
+  // Throws when pathArg itself can't be read: 0 files scanned is not a green.
+  const collected = collectFiles(pathArg)
+  const files = collected.files.filter(f => !addedLines || addedIn(f))
 
   // VI-616: project-level state is memoised across files within one scan.
   resetBaseLayerCache()
@@ -1239,6 +1226,7 @@ export function scanDesign(
       filesScanned: files.length,
     },
     ...(addedLines ? { changedSince: { ref: addedLines.ref, mergeBase: addedLines.mergeBase } } : {}),
+    skipped: collected.skipped,
     composition: {
       scope: COMPOSITION_SCOPE.scope,
       asserts: COMPOSITION_SCOPE.asserts,
