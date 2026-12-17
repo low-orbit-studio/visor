@@ -36,8 +36,12 @@ export interface PageLike {
   close(): Promise<void>
 }
 interface BrowserLike { newPage(opts?: { viewport: { width: number; height: number }; deviceScaleFactor?: number }): Promise<PageLike>; close(): Promise<void> }
+interface ServerLike { wsEndpoint(): string; close(): Promise<void>; kill(): Promise<void> }
+interface EngineLike { launchServer(): Promise<ServerLike>; connect(wsEndpoint: string): Promise<BrowserLike> }
 
 let browser: BrowserLike | null = null
+// A browser server rather than a plain launch, so close() can kill a browser that hangs on close (VI-883).
+let server: ServerLike | null = null
 let esbuild: { build(opts: Record<string, unknown>): Promise<{ outputFiles?: Array<{ path: string; text: string }> }> } | null = null
 const bundles = new Map<string, Bundle>()
 
@@ -45,20 +49,43 @@ const bundles = new Map<string, Bundle>()
 export async function launch(engine: "chromium" | "webkit" = "chromium"): Promise<boolean> {
   for (const mod of ["playwright", "@playwright/test"]) {
     try {
-      const engines = (await import(mod)) as Record<typeof engine, { launch: () => Promise<BrowserLike> }>
-      browser = await engines[engine].launch()
+      const engines = (await import(mod)) as Record<typeof engine, EngineLike>
+      server = await engines[engine].launchServer()
+      browser = await engines[engine].connect(server.wsEndpoint())
       esbuild = (await import("esbuild")) as unknown as typeof esbuild
       return true
     } catch {
+      await server?.kill().catch(() => {})
       browser = null
+      server = null
     }
   }
   return false
 }
 
+/** Resolves true when `p` settles within `ms`, false when the time runs out first. */
+function within(p: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    p.then(() => true, () => true),
+    new Promise<boolean>((done) => { timer = setTimeout(() => done(false), ms) }),
+  ]).finally(() => clearTimeout(timer))
+}
+
+/** How long close() waits for a clean close before it kills the browser. */
+export const CLOSE_LIMIT_MS = 3000
+
+/**
+ * Close the browser, killing it if a clean close takes longer than
+ * CLOSE_LIMIT_MS. Under a full sweep a clean close can outlast vitest's 10s
+ * hook timeout, so close() always finishes within twice the limit (VI-883).
+ * No parameters: suites pass it straight to `afterAll`.
+ */
 export async function close(): Promise<void> {
-  if (browser) await browser.close()
+  const s = server
   browser = null
+  server = null
+  if (s && !(await within(s.close(), CLOSE_LIMIT_MS))) await within(s.kill(), CLOSE_LIMIT_MS)
 }
 
 export const ready = (): boolean => browser !== null

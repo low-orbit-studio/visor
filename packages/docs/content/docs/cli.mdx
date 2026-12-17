@@ -372,6 +372,17 @@ npx @loworbitstudio/visor check design ./src --changed-since origin/main
 shallow clone), the command prints the reason and exits `1`, even with `--no-fail`. In CI, fetch
 enough history for the merge base.
 
+#### Files it could not read
+
+`check design` and `check diff` never report all clear on files they could not read.
+
+- If the path you give doesn't exist or can't be read, the command prints the reason and exits
+  `1`, even with `--no-fail`. With `--json` the report is `{ "success": false, "error": "<reason>" }`.
+- If an entry inside the folder can't be read (a broken or looping symlink, a folder without read
+  permission), it is skipped, the rest is still scanned, and a warning names each skipped path.
+  With `--json` the report has a `skipped` list of `{ "path", "reason" }`, empty when nothing was
+  skipped. Skipped entries don't change the exit code.
+
 #### What the text rules skip
 
 - Anything inside a comment.

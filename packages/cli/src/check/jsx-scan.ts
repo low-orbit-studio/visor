@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync, statSync } from "fs"
-import { resolve, extname, join } from "path"
+import { readFileSync } from "fs"
+import { collectFiles } from "./collect-files.js"
+import type { SkippedEntry } from "./collect-files.js"
 import { NATIVE_TO_VISOR, INPUT_TYPE_MAP } from "./native-map.js"
 
 export interface ScanFinding {
@@ -15,6 +16,8 @@ export interface ScanFinding {
 export interface ScanResult {
   findings: ScanFinding[]
   summary: { scanned: number; hits: number }
+  /** Entries under the scanned folder that could not be read (VI-886). Empty when none. */
+  skipped: SkippedEntry[]
 }
 
 // Lazy-loaded to avoid paying the import cost for non-diff commands.
@@ -125,42 +128,22 @@ function collectJsxFindings(
   return findings
 }
 
-function collectFiles(pathArg: string): string[] {
-  const JSX_EXTS = new Set([".jsx", ".tsx", ".js", ".ts"])
-  try {
-    const s = statSync(pathArg)
-    if (s.isDirectory()) {
-      const files: string[] = []
-      function recurse(dir: string) {
-        for (const entry of readdirSync(dir)) {
-          if (entry.startsWith(".") || entry === "node_modules") continue
-          const full = join(dir, entry)
-          const es = statSync(full)
-          if (es.isDirectory()) recurse(full)
-          else if (JSX_EXTS.has(extname(full))) files.push(full)
-        }
-      }
-      recurse(pathArg)
-      return files
-    }
-    if (JSX_EXTS.has(extname(pathArg))) return [pathArg]
-  } catch {
-    // fall through
-  }
-  return []
-}
+const JSX_EXTS = new Set([".jsx", ".tsx", ".js", ".ts"])
+const SKIP_DIRS = new Set(["node_modules"])
 
 export async function scanJsx(pathArg: string): Promise<ScanResult> {
   const parse = await getBabelParser()
 
   let files: string[]
+  let skipped: SkippedEntry[] = []
   let stdinMode = false
 
   if (pathArg === "-") {
     stdinMode = true
     files = ["<stdin>"]
   } else {
-    files = collectFiles(resolve(pathArg))
+    // Throws when pathArg itself can't be read: 0 files scanned is not a green.
+    ;({ files, skipped } = collectFiles(pathArg, JSX_EXTS, SKIP_DIRS))
   }
 
   const allFindings: ScanFinding[] = []
@@ -182,5 +165,6 @@ export async function scanJsx(pathArg: string): Promise<ScanResult> {
   return {
     findings: allFindings,
     summary: { scanned: files.length, hits: allFindings.length },
+    skipped,
   }
 }
