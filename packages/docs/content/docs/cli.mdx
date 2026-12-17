@@ -322,6 +322,7 @@ Deterministic static analysis for Borealis design anti-patterns — no LLM requi
 npx @loworbitstudio/visor check design ./src
 npx @loworbitstudio/visor check design ./src --taxonomy ./design/taxonomy.json
 npx @loworbitstudio/visor check design ./src --composition
+npx @loworbitstudio/visor check design ./src --changed-since origin/main
 ```
 
 #### Options
@@ -334,6 +335,7 @@ npx @loworbitstudio/visor check design ./src --composition
 | `--no-fail` | Report without exiting `1` (advisory mode) |
 | `--taxonomy <path>` | Path to the kit's `taxonomy.json` — the definition kit membership is asserted against |
 | `--composition` | Require the kit-membership assertion: fail closed when no `taxonomy.json` resolves |
+| `--changed-since <ref>` | Report only findings on lines added since the merge base with `<ref>` |
 
 #### Advisory mode (`--no-fail`)
 
@@ -349,6 +351,34 @@ It suppresses the **exit code only**. Findings, the composition-scope statement 
 kit-membership line all still print, and `--json` still emits the full payload. It also covers the
 fail-closed `kit-taxonomy-missing` error, so a pilot can adopt `--composition` advisory-first. Drop
 the flag when the project is ready for the lint to gate.
+
+#### Only added lines (`--changed-since`)
+
+`--changed-since <ref>` reports only findings on lines added since the merge base of `<ref>` and
+`HEAD`, so a project with old findings can check just the work on a branch.
+
+```bash
+npx @loworbitstudio/visor check design ./src --changed-since origin/main
+```
+
+- Committed, uncommitted and untracked work all count. Files git ignores do not.
+- `filesScanned` counts the files with added lines. The output says the scan was limited, and
+  `--json` adds `"changedSince": { "ref", "mergeBase" }`.
+- A rule that reports on one line for a whole file, such as `missing-dark-mode-block` on line 1, is
+  reported only when that line was added.
+- `kit-taxonomy-missing` is about the project, so it is always reported.
+
+**It fails closed.** If git can't answer (not a repository, unknown ref, no shared history in a
+shallow clone), the command prints the reason and exits `1`, even with `--no-fail`. In CI, fetch
+enough history for the merge base.
+
+#### What the text rules skip
+
+- Anything inside a comment.
+- A size inside a token name, such as `var(--profile-6px)`. A raw size on the same line is still
+  reported, and so is the value in `--card-width: 320px`.
+- A color in a `var()` fallback, such as `var(--border-default, #e5e7eb)`.
+- A font name inside another word, such as "Inter" in `onInteractOutside`.
 
 #### What a green means — and what it does not
 

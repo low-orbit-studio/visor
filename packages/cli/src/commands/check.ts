@@ -5,6 +5,8 @@ import { loadManifest } from "../registry/resolve.js"
 import { getAllCatalogItems, findByName, fuzzyFind } from "../check/catalog.js"
 import { scanJsx } from "../check/jsx-scan.js"
 import { scanDesign, loadVisorRc, compositionScopeNotice, COMPOSITION_SCOPE } from "../check/design.js"
+import { addedLinesSince } from "../check/added-lines.js"
+import type { AddedLines } from "../check/added-lines.js"
 import { checkThemeModeFile } from "../check/theme-mode.js"
 import { logger } from "../utils/logger.js"
 import pc from "picocolors"
@@ -188,6 +190,7 @@ interface DesignCheckCommandOptions {
   json?: boolean
   taxonomy?: string
   composition?: boolean
+  changedSince?: string
 }
 
 function checkDesignCommand(
@@ -200,16 +203,32 @@ function checkDesignCommand(
   const rcDir = statSync(absPath).isDirectory() ? absPath : dirname(absPath)
   const rc = loadVisorRc(rcDir)
 
+  // Determine output format: --json or --format json → JSON; otherwise human
+  const useJson = options.json || options.format === "json"
+
+  // When git can't answer, stop here, even with --no-fail: a full scan or an
+  // empty green would both be wrong.
+  let addedLines: AddedLines | undefined
+  if (options.changedSince !== undefined) {
+    try {
+      addedLines = addedLinesSince(absPath, options.changedSince)
+    } catch (err) {
+      const message = `--changed-since: ${err instanceof Error ? err.message : String(err)}`
+      if (useJson) console.log(JSON.stringify({ success: false, error: message }, null, 2))
+      else logger.error(message)
+      process.exit(1)
+      return
+    }
+  }
+
   const result = scanDesign(absPath, {
     disabledRules: rc.disabledRules ?? [],
     errorsOnly: options.errorsOnly ?? false,
     taxonomyPath: options.taxonomy,
     visorrcTaxonomyPath: rc.taxonomy,
     composition: options.composition ?? false,
+    addedLines,
   })
-
-  // Determine output format: --json or --format json → JSON; otherwise human
-  const useJson = options.json || options.format === "json"
 
   // `--no-fail` is advisory mode: findings still print, only the exit code is
   // suppressed. See DesignCheckCommandOptions for the Commander mapping.
@@ -224,7 +243,10 @@ function checkDesignCommand(
   }
 
   // Human output
-  const { errors, warnings, summary, composition } = result
+  const { errors, warnings, summary, composition, changedSince } = result
+  const limit = changedSince
+    ? ` on lines added since ${changedSince.ref} (merge base ${changedSince.mergeBase.slice(0, 8)})`
+    : ""
 
   const printKitMembership = () => {
     const km = composition.kitMembership
@@ -236,7 +258,7 @@ function checkDesignCommand(
   }
 
   if (summary.errorCount === 0 && summary.warningCount === 0) {
-    logger.success(`No design anti-patterns found — ${summary.filesScanned} file(s) scanned.`)
+    logger.success(`No design anti-patterns found${limit} — ${summary.filesScanned} file(s) scanned.`)
     printCompositionScope()
     printKitMembership()
     logger.blank()
@@ -245,7 +267,7 @@ function checkDesignCommand(
   }
 
   logger.blank()
-  logger.heading(`visor check design — ${summary.filesScanned} file(s) scanned`)
+  logger.heading(`visor check design — ${summary.filesScanned} file(s) scanned${changedSince ? `, findings only${limit}` : ""}`)
   logger.blank()
 
   // Group by file
@@ -381,6 +403,7 @@ export function checkCommand(): Command {
     .option("--json", "shorthand for --format json")
     .option("--taxonomy <path>", "path to the kit's taxonomy.json — the definition kit membership is asserted against")
     .option("--composition", "require the kit-membership assertion: fail closed when no taxonomy.json resolves")
+    .option("--changed-since <ref>", "report only findings on lines added since the merge base with <ref> (committed, uncommitted and untracked); exits 1 if git can't answer")
     .action((pathArg: string, options: DesignCheckCommandOptions) => {
       checkDesignCommand(pathArg, options)
     })

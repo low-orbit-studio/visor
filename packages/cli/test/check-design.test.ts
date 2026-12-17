@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { join } from "path"
 import { scanDesign, collectFiles, loadVisorRc, RULES } from "../src/check/design.js"
-import { mkdirSync, writeFileSync, rmSync, existsSync } from "fs"
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync, existsSync } from "fs"
 import { tmpdir } from "os"
 
 const FIXTURES = join(import.meta.dirname, "fixtures/design")
@@ -626,4 +626,141 @@ describe("missing-visor-base-layer", () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+})
+
+// ─── False alarms from the Blacklight pilot (VI-884) ─────────────────────────
+
+/** Scan one file and return `rule:line` for the rules asked for, in line order. */
+function scanSource(name: string, source: string, ...rules: string[]): string[] {
+  const dir = mkdtempSync(join(tmpdir(), "visor-vi884-"))
+  try {
+    writeFileSync(join(dir, name), source)
+    const { errors, warnings } = scanDesign(dir)
+    return [...errors, ...warnings]
+      .filter(f => rules.includes(f.rule))
+      .sort((a, b) => a.line - b.line)
+      .map(f => `${f.rule}:${f.line}`)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+const TEXT_RULES = [
+  "hardcoded-hex", "hardcoded-px", "banned-fonts", "pure-black-untinted",
+  "purple-gradient-on-white", "bounce-easing", "sub-44px-touch-target",
+]
+
+it("ignores comments and keeps line numbers", () => {
+  const css = [
+    "/* The button",
+    "   width: 12px, color: #000000, Inter, a purple gradient: violet",
+    "   .btn { height: 20px } */",
+    ".a { color: #123456; } /* was #654321 */",
+    "/* bounce */ .b { margin: 8px; }",
+  ].join("\n")
+  expect(scanSource("a.css", css, ...TEXT_RULES)).toEqual(["hardcoded-hex:4", "hardcoded-px:5"])
+
+  const tsx = [
+    "/**",
+    "  width: 12px, Inter, bounce",
+    " */",
+    "const a = 1 // see #1261, margin 12px",
+    "export const B = () => (",
+    "  <p>",
+    "    {/* height: 20px",
+    "        <div onClick={x}> */}",
+    '    <i color="#123456" />',
+    "  </p>",
+    ")",
+  ].join("\r\n")
+  expect(scanSource("a.tsx", tsx, ...TEXT_RULES, "div-as-input")).toEqual(["hardcoded-hex:9"])
+})
+
+it("does not treat comment marks inside strings as comments", () => {
+  const css = [
+    '.a::before { content: "/*"; color: #111111; }',
+    ".b { background: url(https://x.test/*.png); color: #222222; }",
+    ".c::after { content: '\\'/*'; margin: 8px; }",
+    '.d { content: "*/"; }',
+  ].join("\n")
+  expect(scanSource("a.css", css, ...TEXT_RULES)).toEqual([
+    "hardcoded-hex:1", "hardcoded-hex:2", "hardcoded-px:3",
+  ])
+
+  const tsx = [
+    'const a = ["https://x.test", "#111111"]',
+    "const b = `/* ${a} #222222 */`",
+    "export const C = () => <p>see // this <b color=\"#333333\" /></p>",
+  ].join("\n")
+  expect(scanSource("a.tsx", tsx, ...TEXT_RULES)).toEqual([
+    "hardcoded-hex:1", "hardcoded-hex:2", "hardcoded-hex:3",
+  ])
+})
+
+it("keeps the line-prefix comment check when a file cannot be parsed", () => {
+  const broken = ["const = = (", "// #111111", 'const a = "#222222" // #333333'].join("\n")
+  expect(scanSource("a.ts", broken, "hardcoded-hex")).toEqual(["hardcoded-hex:3", "hardcoded-hex:3"])
+})
+
+it("does not let comments satisfy or break the whole-file rules in new ways", () => {
+  // A comment that names the dark block or a transition still passes, as before.
+  const css = "/* .dark lives in tokens.css; transition too */\n.a:hover { color: var(--c); }"
+  expect(scanSource("a.css", css, "missing-dark-mode-block", "missing-hover-transition")).toEqual([])
+  expect(scanSource("a.css", "/* .a:hover is styled in the kit, not here */", "missing-dark-mode-block", "missing-hover-transition")).toEqual([])
+})
+
+it("ignores sizes inside token names but not raw sizes beside them", () => {
+  const css = [
+    ".a { gap: var(--bl-profile-6px); }",
+    ".b { padding: var(--bl-6px) 12px; }",
+    ".c { --card-width: 320px; }",
+    ".d { --gap-6px: var(--space-1\\.5px); }",
+    ".e { margin: calc(var(--a-6px) + 6px); }",
+  ].join("\n")
+  expect(scanSource("a.css", css, "hardcoded-px")).toEqual([
+    "hardcoded-px:2", "hardcoded-px:3", "hardcoded-px:5",
+  ])
+})
+
+it("ignores var() fallback colors but not colors outside them", () => {
+  const css = [
+    ".a { border-color: var(--border-default, #e5e7eb); }",
+    ".b { color: var(--a, var(--b, #ffffff)); }",
+    ".c { color: var(--a, rgb(0, 0, 0)); }",
+    ".d { background: linear-gradient(var(--a, #8b5cf6), var(--b, #7c3aed)); }",
+    ".e { color: var(",
+    "  --a,",
+    "  #000000",
+    "); }",
+    ".f { border: 1px solid #111111; color: var(--a, color-mix(in srgb, #fff 10%, #000)); }",
+    ".g { background: linear-gradient(var(--a, #fff), #8b5cf6); }",
+    ".h { box-shadow: 0 0 var(--a, rgb(1, 2, 3)) #000000; }",
+    ".i { color: var(--a, #ffffff; }",
+  ].join("\n")
+  expect(scanSource("a.css", css, "hardcoded-hex", "pure-black-untinted", "purple-gradient-on-white")).toEqual([
+    "hardcoded-hex:9",
+    "hardcoded-hex:10", "purple-gradient-on-white:10",
+    "hardcoded-hex:11", "pure-black-untinted:11",
+    "hardcoded-hex:12",
+  ])
+
+  const tsx = [
+    "const a = `var(--${name}, #ffffff)`",
+    'const b = pick("var(--brand", "#222222")',
+  ].join("\n")
+  expect(scanSource("a.tsx", tsx, "hardcoded-hex")).toEqual(["hardcoded-hex:2"])
+})
+
+it("matches banned fonts as whole words", () => {
+  const tsx = [
+    "const a = <Sheet onInteractOutside={setInternal} />",
+    "const b = { fontFamily: 'Inter, sans-serif' }",
+    'import { Roboto_Mono } from "next/font/google"',
+    'const c = "/fonts/Inter-Bold.woff2"',
+    "const d = Arials",
+    'const e = "system-ui"',
+  ].join("\n")
+  expect(scanSource("a.tsx", tsx, "banned-fonts")).toEqual([
+    "banned-fonts:2", "banned-fonts:3", "banned-fonts:4", "banned-fonts:6",
+  ])
 })
