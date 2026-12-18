@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.69.0
+
+### Minor Changes
+
+- 32557c2: VI-884: `visor check design` no longer reports comments, sizes inside token names (`var(--profile-6px)`), colors in `var()` fallbacks, or font names inside other words (`onInteractOutside`). New `--changed-since <ref>` reports only findings on lines added since the merge base with `<ref>`; it exits 1 with a reason when git can't answer, even with `--no-fail`.
+
+### Patch Changes
+
+- 61258e6: `visor check design` and `visor check diff` no longer report all clear on files they could not read. A path that doesn't exist or can't be read prints the reason and exits 1, even with `--no-fail`. An entry inside the folder that can't be read is skipped and named, and the JSON report gains a `skipped` list.
+
 ## 1.68.0
 
 ### Minor Changes
